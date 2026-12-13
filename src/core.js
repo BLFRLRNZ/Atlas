@@ -15,9 +15,14 @@ const allLoaded = () => S.got.size >= COLS.length;
 const showWelcome = () => allLoaded() && !registered() && !countSample() && !ownCount();
 
 /* ---------- scrittura ---------- */
+/* un documento nuovo ricorda chi l'ha registrato, quando si entra con il PIN */
+function chiDoc(col, id, doc) {
+  if (col !== 'documenti' || S.data.documenti.has(id) || doc.chi) return;
+  const p = io(); if (p) { doc.chi = p.id; doc.chiNome = p.nome; }
+}
 async function put(col, id, doc, quiet) {
   if (S.ro && col !== 'impostazioni') { if (!quiet) guard(); return false; }
-  doc = clone(doc); delete doc.id;
+  doc = clone(doc); delete doc.id; chiDoc(col, id, doc);
   if (col !== 'impostazioni' && !doc.esempio && !S.data[col].has(id) && countSample()) doc.esempio = true;   // durante la prova anche quello che crei è di prova
   S.data[col].set(id, {...doc, id}); bump();
   for (let t = 0; t < 2; t++) {
@@ -41,7 +46,7 @@ async function scriviTutti(ops) {
   if (!ops.length) return true;
   if (S.ro) { guard(); return false; }
   const sample = countSample() > 0;
-  ops = ops.map(([c, id, v]) => { if (v == null) return [c, id, null]; const x = clone(v); delete x.id; if (c !== 'impostazioni' && sample && !x.esempio && !S.data[c].has(id)) x.esempio = true; return [c, id, x]; });
+  ops = ops.map(([c, id, v]) => { if (v == null) return [c, id, null]; const x = clone(v); delete x.id; chiDoc(c, id, x); if (c !== 'impostazioni' && sample && !x.esempio && !S.data[c].has(id)) x.esempio = true; return [c, id, x]; });
   for (const [c, id, v] of ops) { if (v == null) S.data[c].delete(id); else S.data[c].set(id, {...v, id}); }
   bump();
   try {

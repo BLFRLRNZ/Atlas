@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test" / "screenshot"; SHOTS.mkdir(exist_ok=True)
-CAND = [os.environ.get("COSMOS", ""), ROOT.parent / "blfrlrnz" / "barista-administration-", ROOT.parent / "Barista-administration-", ROOT.parent / "barista-administration-"]
+CAND = [os.environ.get("COSMOS", ""), ROOT.parent / "Barista-administration-", ROOT.parent / "barista-administration-", ROOT.parent / "blfrlrnz" / "barista-administration-"]
 COSMOS = next((pathlib.Path(c) for c in CAND if c and (pathlib.Path(c) / "test" / "fake_pannello.js").exists()), None)
 if not COSMOS:
     print("Serve il repository della console (Cosmos, Barista-administration-): accanto ad Atlas, o con COSMOS=percorso."); sys.exit(2)
@@ -143,6 +143,24 @@ try:
         check(pg.locator(".sheet [data-k=url]").input_value() == PONTE and pg.locator(".sheet [data-k=codice]").input_value() == AT, "Cambia codice: indirizzo e codice di prima già scritti")
         pg.fill(".sheet [data-k=codice]", AT2); svuota(pg); pg.click(".sheet [data-act=save]"); pg.wait_for_selector(".sheet", state="detached")
         check("Servizio attivo: Edilizia Morabito." in toast(pg) and f"con il codice {AT2}." in testo(pg, "#servizio"), "con il codice nuovo il servizio torna attivo")
+
+        # ---------- l'assistente acceso nella console, attraverso il ponte vero (Claude finto) ----------
+        ponte18 = "atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true}" in (COSMOS / "apps-script" / "claude-ponte.gs").read_text()
+        if ponte18:
+            check(rpc("chiave", {"chiave": "sk-ant-api03-Buona0123456789abcdefghij-K7Qz"}).get("ok") is not False, "nella console: la chiave di Claude")
+            rpc("pagamento", {"codice": AT2, "importo": "89", "fino": iso(giorni(30))})
+            rpc("cliente", {"codice": AT2, "nome": "Edilizia Morabito", "piano": "mensile", "canone": "89", "inizio": iso(giorni(-15)), "assistente": "si"})
+            controlla(pg)
+            check(pg.locator("#assBtn").is_visible() and pg.locator("#assBtn").get_attribute("data-ic") == "mic", "acceso l’assistente nella console: in Atlas il microfono in alto")
+            pg.click(".fab"); pg.wait_for_selector(".qa.ass"); pg.click(".qa.ass"); pg.wait_for_selector(".sheet #ass-q")
+            n = len(stato()["calls"])
+            pg.fill("#ass-q", "Quanto cemento abbiamo?"); pg.press("#ass-q", "Enter"); pg.wait_for_selector(".sheet .ass-log .ass-ai:not(.ass-busy)", timeout=15000)
+            cl = [c for c in stato()["calls"][n:] if "anthropic" in c.get("url", "")]
+            sy = " ".join(x.get("text", "") for x in (cl[-1]["body"].get("system") or [])) if cl else ""
+            check(len(cl) == 1 and "assistente di Atlas" in sy and "Magazzino" in sy and any(t["name"] == "registra_ddt_interno" for t in cl[-1]["body"].get("tools", [])), "la domanda arriva a Claude con le regole di Atlas, i dati dell’impresa e gli strumenti")
+            check("Molino del Borgo" in testo(pg, ".sheet .ass-log"), "e la risposta torna nella chat di Atlas" + ("" if "Molino del Borgo" in testo(pg, ".sheet .ass-log") else f": «{testo(pg, '.sheet .ass-log')[:300]}» chiamate {[c.get('url') for c in stato()['calls'][n:]]}"))
+            pg.keyboard.press("Escape"); pg.wait_for_selector(".sheet", state="detached")
+        else: print("(il ponte di quel repository non ha ancora l’assistente di Atlas: salto la prova)")
 
         # ---------- chi ha già i suoi dati ma non il servizio: sola lettura finché non lo attiva ----------
         ctx2 = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="it-IT", timezone_id="Europe/Rome"); p2 = ctx2.new_page()

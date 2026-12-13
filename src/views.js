@@ -2,24 +2,33 @@
 let raf = 0;
 function bump() { S.ver++; schedule(); }
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
-function paint() { servApplica(true); renderChrome(); renderMain(); refreshSheets(); }   // prima, se il servizio blocca o non blocca più
+function paint() { servApplica(true); renderChrome(); assPulsanti(); renderMain(); refreshSheets(); }   // prima, se il servizio blocca o non blocca più
 const VIEWS = {oggi: vOggi, magazzino: vMagazzino, cantieri: vCantieri, documenti: vDocumenti, fornitori: vFornitori, impostazioni: vImpostazioni};
 const TITOLI = {oggi: 'Oggi', magazzino: 'Magazzino', cantieri: 'Cantieri', documenti: 'Documenti', fornitori: 'Fornitori', impostazioni: 'Impostazioni'};
 const TAB = {fornitori: 'documenti'};
 const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'oggi'; };
 /* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/luoghi una sezione */
-const SEZ_SET = {impresa: ['L’impresa', IC.shop], servizio: ['Il servizio', IC.link], luoghi: ['Magazzini e officine', IC.store], ddt: ['DDT interni e avvisi', IC.doc], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
+const SEZ_SET = {impresa: ['L’impresa', IC.shop], persone: ['Persone e PIN', IC.user], servizio: ['Il servizio', IC.link], luoghi: ['Magazzini e officine', IC.store], ddt: ['DDT interni e avvisi', IC.doc], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
 const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] ? m[1] : ''; };
 
 function renderChrome() {
-  const r = route(), tab = TAB[r] || r;
+  const r = route(), tab = TAB[r] || r, chiuso = accessoChiuso(), op = !vedeSoldi(), me = io();
+  document.body.classList.toggle('accesso', chiuso);
+  document.body.classList.toggle('op', op && !chiuso);
+  const dl = $('#tabs a[data-tab=documenti] span:last-child'); if (dl) dl.textContent = op ? 'DDT' : 'Documenti';
+  const cb = $('#chiBtn');
+  if (cb) {
+    cb.hidden = !me;
+    if (me) { const k = me.id + '|' + me.nome + '|' + me.ruolo; if (cb.dataset.k !== k) { cb.dataset.k = k; cb.innerHTML = `<span class="chi-av${me.ruolo === 'direzione' ? ' dir' : ''}" aria-hidden="true">${initials(me.nome)}</span><span class="chi-n">${esc(nomeBreve(me))}</span>`; }
+      cb.setAttribute('aria-label', `${me.nome}, ${RUOLI[me.ruolo][0].toLowerCase()}: cambia persona o PIN`); }
+  }
   $$('#tabs a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const cl = $('#cfgLink'); if (tab === 'impostazioni') cl.setAttribute('aria-current', 'page'); else cl.removeAttribute('aria-current');
   document.body.classList.toggle('benv', r === 'oggi' && S.mode !== 'loading' && showWelcome());
   // in alto il nome dell'impresa e, sotto, la partita IVA (o l'indirizzo); finché non c'è, Atlas
   const c = cfg(), nome = c.nome.trim(), sotto = !nome ? 'Magazzino materiali' : c.piva ? `P.IVA ${c.piva}` : c.indirizzo.trim() || APP;
   for (const [n, s] of [['#bizName', '#bizSub'], ['#bizName2', '#bizSub2']]) { $(n).textContent = nome || APP; $(s).textContent = sotto; }
-  $('#tbTitle').textContent = r === 'impostazioni' && setSez() ? SEZ_SET[setSez()][0] : TITOLI[r];
+  $('#tbTitle').textContent = chiuso ? 'Chi lavora oggi?' : r === 'impostazioni' && setSez() ? SEZ_SET[setSez()][0] : r === 'documenti' && op ? 'DDT' : TITOLI[r];
   const sy = $('#sync'); let t = '', w = false;
   if (S.mode === 'local') {
     if (ARCHIVIO.tipo === 'errore' || ARCHIVIO.tipo === 'bloccato') { t = 'Non salva'; w = true; }
@@ -37,7 +46,7 @@ function renderMain() {
   const sel = fid && typeof ae.selectionStart === 'number' ? [ae.selectionStart, ae.selectionEnd] : null;
   const html = (S.mode === 'loading' || (S.got.size < COLS.length && !S.slow))
     ? `<div class="skel" role="status" aria-label="Carico i dati"><div class="sk" style="height:22px;width:40%"></div><div class="sk" style="height:42px;width:65%"></div><div class="sk" style="height:150px"></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div></div>${ARCHIVIO.aspetta && S.mode === 'loading' ? `<p class="hint" id="archivio-aspetta">Aspetto che si chiuda ${APP} aperto in un’altra scheda o finestra. Se resta così, chiudi l’app e riaprila.</p>` : ''}`
-    : VIEWS[route()]();
+    : accessoChiuso() ? vAccesso() : VIEWS[route()]();
   if (main._h === html) return;
   main.innerHTML = html; main._h = html;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll: true}); if (sel && el.setSelectionRange) { try { el.setSelectionRange(sel[0], sel[1]); } catch { /* campo senza selezione */ } } } }
@@ -58,7 +67,7 @@ const av = (content, tone = '') => `<span class="av ${tone}" aria-hidden="true">
 const initials = s => esc(String(s || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?');
 /* una riga con le sue azioni: ⋮ apre il menu (Modifica, Elimina…); sul telefono la riga trascinata a sinistra le mostra */
 function rigaAz(k, id, act, inner, nome) {
-  if (S.ro) return `<button type="button" class="row" data-act="${act}" data-id="${esc(id)}">${inner}</button>`;
+  if (S.ro || !AZ[k]?.(id)?.voci?.length) return `<button type="button" class="row" data-act="${act}" data-id="${esc(id)}">${inner}</button>`;
   return `<div class="row az" data-az="${k}" data-id="${esc(id)}"><span class="az-fronte"><button type="button" class="az-piu" data-act="azioni" data-k="${k}" data-id="${esc(id)}" aria-label="Azioni per ${esc(nome)}" title="Azioni">${IC.dots}</button><button type="button" class="row-main" data-act="${act}" data-id="${esc(id)}">${inner}</button></span></div>`;
 }
 /* ---------- archivio del dispositivo ---------- */
@@ -233,6 +242,7 @@ function sheetDaSistemare(f) {
 const qbtn = (act, ic, t, pri) => `<button type="button" class="qbtn${pri ? ' pri' : ''}" data-act="${act}"><span aria-hidden="true">${ic}</span>${t}</button>`;
 function vOggi() {
   if (showWelcome()) return vBenvenuto();
+  if (!vedeSoldi()) return vOggiOp();
   const t = today(), aperti = cantieriAperti(), sample = countSample();
   const h = new Date().getHours(), greet = h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
   const oggi = [...S.data.documenti.values()].filter(d => d.data === t && d.tipo !== 'fattura').sort((a, b) => (b.creato || 0) - (a.creato || 0));
@@ -267,7 +277,7 @@ function vMagazzino() {
   const giac = UI.magSeg !== 'articoli', ls = luoghiMerce();
   const n = [...S.data.articoli.values()].filter(a => Math.abs(giacTot(a.id)) > EPS).length;
   return `<section id="v-magazzino"><div class="ph"><div><p class="kick">${n === 1 ? '1 articolo' : n + ' articoli'} in ${ls.length === 1 ? '1 luogo' : ls.length + ' luoghi'}</p><h1>Magazzino</h1></div>
-    <div class="acts">${roundBtn('inventario', IC.reg, 'Inventario', 'w')}${roundBtn('dl-csv', IC.down, 'Esporta le giacenze in CSV', 'dl')}${roundBtn('new-art', IC.plus, 'Nuovo articolo', 'pri w')}</div></div>
+    <div class="acts">${roundBtn('inventario', IC.reg, 'Inventario', 'w')}${vedeSoldi() ? roundBtn('dl-csv', IC.down, 'Esporta le giacenze in CSV', 'dl') : ''}${roundBtn('new-art', IC.plus, 'Nuovo articolo', 'pri w')}</div></div>
     ${tabsec('magSeg', giac ? 'giacenze' : 'articoli', [['giacenze', 'Giacenze'], ['articoli', 'Articoli']])}
     ${giac ? magGiacenze() : magArticoli()}</section>`;
 }
@@ -275,11 +285,13 @@ function giacRow(x, cur) {
   const a = x.a, q = x.q, neg = q < -EPS, min = +a.scortaMin > 0 ? +a.scortaMin : 0;
   const conv = altraU(a, q), parti = cur ? [] : luoghiMerce().map(l => [l, giac(l.id, a.id)]).filter(([, y]) => Math.abs(y) > EPS);
   const qt = `${fmtQ(q, a.unita)}${conv ? `, ${conv.startsWith('≈') ? 'circa ' + conv.slice(2) : 'cioè ' + conv}` : ''}`;
-  const sub = neg ? `${fmtQ(q, a.unita)}: giacenza negativa, fai l’inventario` : x.sotto ? `${fmtQ(q, a.unita)}, la scorta minima è ${num(min)}` : parti.length > 1 ? `${fmtQ(q, a.unita)}: ${parti.map(([l, y]) => `${l.nome} ${num(y)}`).join(', ')}` : qt;
+  const soldi = vedeSoldi(), dove = parti.map(([l, y]) => `${l.nome} ${num(y)}`).join(', ');
+  const sub = !soldi ? (neg ? 'Giacenza negativa: fai l’inventario' : x.sotto ? `La scorta minima è ${num(min)}` : parti.length > 1 ? dove : conv ? (conv.startsWith('≈') ? 'circa ' + conv.slice(2) : conv) : catNome(a.categoria))
+    : neg ? `${fmtQ(q, a.unita)}: giacenza negativa, fai l’inventario` : x.sotto ? `${fmtQ(q, a.unita)}, la scorta minima è ${num(min)}` : parti.length > 1 ? `${fmtQ(q, a.unita)}: ${dove}` : qt;
   const w = neg ? 100 : min ? Math.max(4, Math.min(100, q / (3 * min) * 100)) : 100;
   return rigaAz('art', a.id, 'open-art', `${av(catIc(a.categoria), neg ? 'red' : x.sotto ? 'tint' : '')}
     <span class="m"><b>${esc(a.nome)}</b><span class="${neg ? 'up' : x.sotto ? 'acc' : ''}">${esc(sub)}</span></span>
-    <span class="s"><span class="q">${x.v != null ? EUR0(x.v) : '—'}</span><span class="lvl${neg ? ' neg' : x.sotto ? ' low' : ''}" aria-hidden="true"><i style="width:${w.toFixed(0)}%"></i></span></span>`, a.nome);
+    <span class="s"><span class="q${!soldi && (neg || x.sotto) ? ' acc' : ''}">${soldi ? (x.v != null ? EUR0(x.v) : '—') : esc(fmtQ(q, a.unita))}</span><span class="lvl${neg ? ' neg' : x.sotto ? ' low' : ''}" aria-hidden="true"><i style="width:${w.toFixed(0)}%"></i></span></span>`, a.nome);
 }
 function magGiacenze() {
   const ls = luoghiMerce();
@@ -291,11 +303,12 @@ function magGiacenze() {
   const perCat = new Map(); for (const x of tutte) if (x.v > 0) { const k = catOk(x.a.categoria); perCat.set(k, (perCat.get(k) || 0) + x.v); }
   const altroCat = perCat.get('altro') || 0; perCat.delete('altro');
   const ord = x => x.q < -EPS ? 0 : x.sotto ? 1 : 2;
-  const rows = tutte.filter(x => !q || norm(`${x.a.nome} ${x.a.codice || ''} ${catNome(x.a.categoria)}`).includes(q)).sort((x, y) => ord(x) - ord(y) || (y.v ?? -1) - (x.v ?? -1) || byName(x.a, y.a));
+  const soldi = vedeSoldi();
+  const rows = tutte.filter(x => !q || norm(`${x.a.nome} ${x.a.codice || ''} ${catNome(x.a.categoria)}`).includes(q)).sort((x, y) => ord(x) - ord(y) || (soldi ? (y.v ?? -1) - (x.v ?? -1) : 0) || byName(x.a, y.a));
   const vis = pagina('mag', rows, cur + '|' + q);
   return `${ls.length > 1 ? `<div class="bar">${seg('magLuogo', [['', 'Tutti'], ...ls.map(l => [l.id, l.nome])])}</div>` : ''}
-    ${tutte.length ? `<section class="sumc" id="valore-merce"><div class="sumc-h"><span>Valore della merce</span>${nSotto ? `<span class="chip amb">${nSotto} sotto scorta</span>` : ''}</div>
-      <b class="sumc-v">${EUR0(tot)}</b>${barraParti([...perCat].map(([k, v]) => [catNome(k), v]), 'Altro', altroCat)}</section>
+    ${tutte.length ? `${!soldi ? (nSotto ? `<p class="op-sotto" id="sotto-scorta"><span class="chip amb">${nSotto === 1 ? '1 articolo sotto la scorta minima' : nSotto + ' articoli sotto la scorta minima'}</span></p>` : '') : `<section class="sumc" id="valore-merce"><div class="sumc-h"><span>Valore della merce</span>${nSotto ? `<span class="chip amb">${nSotto} sotto scorta</span>` : ''}</div>
+      <b class="sumc-v">${EUR0(tot)}</b>${barraParti([...perCat].map(([k, v]) => [catNome(k), v]), 'Altro', altroCat)}</section>`}
     <div class="bar">${search('mag', `Cerca tra ${tutte.length === 1 ? '1 articolo' : tutte.length + ' articoli'}`)}</div>
     ${rows.length ? `<div class="list flat">${vis.map(x => giacRow(x, cur)).join('')}${altri('mag', rows, 'articoli', IC.box)}</div>` : empty('Nessun articolo in giacenza con questo nome.', IC.search)}`
     : empty('Niente in giacenza qui. La merce entra con un arrivo da fornitore, o con «Merce già presente» dall’inventario.', IC.box)}`;
@@ -304,7 +317,7 @@ function artRow(a) {
   const tq = giacTot(a.id), lp = lastPrice(a.id), conv = (a.conv || []).filter(x => +x.k > 0).map(x => `1 ${uNome(x.u, 1)} = ${num(+x.k)} ${uNome(a.unita, +x.k)}`).join(' · ');
   return rigaAz('art', a.id, 'open-art', `${av(catIc(a.categoria))}
     <span class="m"><b>${esc(a.nome)}</b><span>${esc([a.codice, catNome(a.categoria), `si conta in ${uLungo(a.unita)}`].filter(Boolean).join(' · '))}</span>${conv ? `<span>${esc(conv)}</span>` : ''}</span>
-    <span class="s"><span class="q">${esc(fmtQ(tq, a.unita))}</span>${lp != null ? `<small class="muted">${EUR(lp)} ${esc(perU(a.unita))}</small>` : ''}</span>`, a.nome);
+    <span class="s"><span class="q">${esc(fmtQ(tq, a.unita))}</span>${lp != null && vedeSoldi() ? `<small class="muted">${EUR(lp)} ${esc(perU(a.unita))}</small>` : ''}</span>`, a.nome);
 }
 const perU = u => UNITA[u]?.[2] ? `al ${u === 'm2' ? 'm²' : u === 'm3' ? 'm³' : UNITA[u][2]}` : `a ${UNITA[u]?.[0] || u}`;
 function magArticoli() {
@@ -321,10 +334,12 @@ function magArticoli() {
 
 /* ---------- Cantieri ---------- */
 function cantRowL(l) {
+  if (!vedeSoldi()) return cantRowOp(l);
   const c = consDi(l.id), b = +l.budget > 0 ? +l.budget : 0;
   return `<button type="button" class="row rowc" data-act="open-cant" data-id="${esc(l.id)}">${anello(l, c)}<span class="m"><b>${esc(l.nome)}</b><span>${esc([l.commessa, l.cliente].filter(Boolean).join(' · ') || l.indirizzo || 'Cantiere')}</span></span><span class="s"><span class="q">${EUR0(c.tot)}</span><small class="muted">${b ? 'di ' + EUR0(b) : 'di materiali'}</small></span></button>`;
 }
 function chiusoRow(l) {
+  if (!vedeSoldi()) return cantRowOp(l);
   const c = consDi(l.id);
   return `<button type="button" class="row" data-act="open-cant" data-id="${esc(l.id)}">${av(IC.lock)}<span class="m"><b>${esc(l.nome)}</b><span>${esc([l.commessa, l.cliente].filter(Boolean).join(' · '))}${l.chiusura ? ` · chiuso il ${fmtD(l.chiusura)}` : ''}</span></span><span class="s"><span class="q">${EUR0(c.tot)}</span><small class="muted">di materiali</small></span></button>`;
 }
@@ -334,10 +349,10 @@ function vCantieri() {
   const tot = aperti.reduce((s, l) => s + consDi(l.id).tot, 0), provv = aperti.reduce((s, l) => s + consDi(l.id).provv, 0);
   const kick = [aperti.length === 1 ? '1 aperto' : aperti.length + ' aperti', chiusi.length ? (chiusi.length === 1 ? '1 chiuso' : chiusi.length + ' chiusi') : ''].filter(Boolean).join(', ');
   return `<section id="v-cantieri"><div class="ph"><div><p class="kick">${esc(cap(kick))}</p><h1>Cantieri</h1></div>
-    <div class="acts">${roundBtn('new-cant', IC.plus, 'Nuovo cantiere', 'pri w')}</div></div>
-    ${aperti.length ? `<section class="sumc" id="valore-cantieri"><div class="sumc-h"><span>Materiali arrivati nei cantieri aperti</span>${provv > 0.5 ? `<span class="chip amb" title="DDT ancora senza fattura: valgono l’ultimo prezzo pagato">${EUR0(provv)} provvisori</span>` : ''}</div>
+    <div class="acts">${vedeSoldi() ? roundBtn('new-cant', IC.plus, 'Nuovo cantiere', 'pri w') : ''}</div></div>
+    ${aperti.length ? `${!vedeSoldi() ? '' : `<section class="sumc" id="valore-cantieri"><div class="sumc-h"><span>Materiali arrivati nei cantieri aperti</span>${provv > 0.5 ? `<span class="chip amb" title="DDT ancora senza fattura: valgono l’ultimo prezzo pagato">${EUR0(provv)} provvisori</span>` : ''}</div>
       <b class="sumc-v">${EUR0(tot)}</b>${barraParti(aperti.map(l => [l.nome, consDi(l.id).tot]), 'Altri cantieri')}
-      <p class="hint" style="margin-top:12px">Quello che arriva in cantiere, dal fornitore o dal magazzino, va sulla sua commessa. Gli avanzi rientrano e tornano in giacenza.</p></section>
+      <p class="hint" style="margin-top:12px">Quello che arriva in cantiere, dal fornitore o dal magazzino, va sulla sua commessa. Gli avanzi rientrano e tornano in giacenza.</p></section>`}
     <div class="list flat">${aperti.map(cantRowL).join('')}</div>`
       : empty('Nessun cantiere aperto. Aggiungilo con il +: da lì ogni consegna e ogni DDT arrivato sul posto va sulla sua commessa.', IC.site)}
     ${chiusi.length ? `<h2><span>Chiusi</span><span class="todo-n">${chiusi.length}</span></h2><div class="list flat">${chiusi.map(chiusoRow).join('')}</div>` : ''}</section>`;
@@ -359,11 +374,13 @@ function docChips(d) {
 }
 const docTitolo = d => d.tipo === 'carico' ? `DDT ${d.numero || 'senza numero'}` : d.tipo === 'trasferimento' ? `DDT interno ${d.numero || ''}` : d.tipo === 'fattura' ? `Fattura ${d.numero || ''}` : MOTIVI[d.motivo] || 'Rettifica';
 function docRow(d) {
+  if (!vedeSoldi()) return docRowOp(d);
   const v = docValore(d), n = (d.righe || []).filter(r => !r.skip).length;
   return rigaAz('doc', d.id, 'open-doc', `${av(DOCAB[d.tipo] || 'DOC', d.tipo === 'fattura' && d.esito?.stato === 'da-controllare' ? 'red' : '')}<span class="m"><b>${esc(docTitolo(d))}</b><span>${fmtDs(d.data)} · ${esc(docSub(d))}</span><span class="mc">${docChips(d)}</span></span><span class="s"><span class="q">${v.senza && !v.v ? '—' : EUR(v.v)}</span>${v.provv ? '<small class="muted">provvisorio</small>' : n > 1 ? `<small class="muted">${n} righe</small>` : ''}</span>`, docName(d));
 }
-const docNav = cur => tabsec('', cur, [['documenti', 'Documenti'], ['fornitori', 'Fornitori']], 'nav');
+const docNav = cur => tabsec('', cur, [['documenti', vedeSoldi() ? 'Documenti' : 'DDT'], ['fornitori', 'Fornitori']], 'nav');
 function vDocumenti() {
+  if (!vedeSoldi()) return vDocumentiOp();
   const F = ['carico', 'trasferimento', 'fattura', 'rettifica'].includes(UI.docF) ? UI.docF : 'tutti';
   const docs = [...S.data.documenti.values()].filter(d => F === 'tutti' || d.tipo === F).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (b.creato || 0) - (a.creato || 0));
   const rows = pagina('doc', docs, F).map(docRow).join('') + altri('doc', docs, 'documenti', IC.receipt);
@@ -375,6 +392,7 @@ function vDocumenti() {
     ${docs.length ? `<div class="list flat">${rows}</div>` : empty(F === 'tutti' ? 'Nessun documento. Registra il primo carico da un fornitore, oppure importa le fatture elettroniche.' : 'Nessun documento di questo tipo.', IC.receipt)}</section>`;
 }
 function fornRow(f) {
+  if (!vedeSoldi()) return `<button type="button" class="row" data-act="open-forn" data-id="${esc(f.id)}">${av(initials(f.nome))}<span class="m"><b>${esc(f.nome)}</b><span>${esc(f.telefono || 'Telefono non indicato')}</span></span></button>`;
   const mine = [...S.data.documenti.values()].filter(d => d.fornitoreId === f.id), ddt = mine.filter(d => d.tipo === 'carico'), ft = mine.filter(d => d.tipo === 'fattura');
   const attesa = ddt.filter(d => !d.fatturaId).length, last = mine.map(d => d.data).sort().pop();
   return rigaAz('forn', f.id, 'open-forn', `${av(initials(f.nome))}<span class="m"><b>${esc(f.nome)}</b><span>${ddt.length === 1 ? '1 DDT' : ddt.length + ' DDT'} · ${ft.length === 1 ? '1 fattura' : ft.length + ' fatture'}${last ? ' · ultimo ' + fmtD(last) : ''}</span>${attesa ? `<span class="mc"><span class="chip">${attesa === 1 ? '1 DDT in attesa di fattura' : attesa + ' DDT in attesa di fattura'}</span></span>` : ''}</span>`, f.nome);
@@ -383,9 +401,9 @@ function vFornitori() {
   const rows = [...S.data.fornitori.values()].sort(byName).map(fornRow).join('');
   const n = S.data.fornitori.size;
   return `<section id="v-fornitori"><div class="ph"><div><p class="kick">${n === 1 ? '1 fornitore' : n + ' fornitori'}</p><h1>Fornitori</h1></div>
-    <div class="acts">${roundBtn('new-forn', IC.plus, 'Nuovo fornitore', 'pri w')}</div></div>
+    <div class="acts">${vedeSoldi() ? roundBtn('new-forn', IC.plus, 'Nuovo fornitore', 'pri w') : ''}</div></div>
     ${docNav('fornitori')}
-    <p class="finding">Ogni fornitore ricorda come si leggono le sue fatture: codici e unità dei suoi articoli.</p>
+    ${vedeSoldi() ? '<p class="finding">Ogni fornitore ricorda come si leggono le sue fatture: codici e unità dei suoi articoli.</p>' : ''}
     ${rows ? `<div class="list flat">${rows}</div>` : empty('Nessun fornitore. Aggiungilo con «Nuovo fornitore», oppure importa una sua fattura: nasce da lì.', IC.truck)}</section>`;
 }
 
@@ -413,11 +431,13 @@ function impRiassunto(k) {
   if (k === 'dati') { const n = COLS.reduce((t, x) => t + S.data[x].size, 0); return `${n ? `${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'} su questo dispositivo` : 'Archivio vuoto'} · backup`; }
   if (k === 'aspetto') return (TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1];
   if (k === 'servizio') return servRiassunto();
+  if (k === 'persone') { const n = persone().length; return accessoAttivo() ? `${n === 1 ? '1 persona' : n + ' persone'} · si entra con il PIN` : 'Accesso libero, senza PIN'; }
   return '';
 }
-const SEZ_VISTE = {impresa: impImpresa, servizio: impServizio, luoghi: impLuoghi, ddt: impDdt, dati: impDati, aspetto: () => temaCard()};
+const SEZ_VISTE = {impresa: impImpresa, persone: impPersone, servizio: impServizio, luoghi: impLuoghi, ddt: impDdt, dati: impDati, aspetto: () => temaCard()};
 function vImpostazioni() {
   const z = setSez();
+  if (!vedeSoldi()) return impOperatore(z);
   if (z) return `<section id="v-impostazioni" data-sez="${z}"><div class="ph"><div><a class="indietro" href="#impostazioni">${IC.left}<span>Impostazioni</span></a><h1>${SEZ_SET[z][0]}</h1></div></div>
     ${SEZ_VISTE[z]()}</section>`;
   const righe = Object.entries(SEZ_SET).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && servAllarme() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');

@@ -94,19 +94,22 @@ function apriDoc(id, modifica) {
   if (d.tipo === 'carico') formCarico(id); else if (d.tipo === 'trasferimento') formTrasferimento(id); else if (d.tipo === 'rettifica') formRettifica(id); else sheetDocumento(id);
 }
 function sheetQuick() {
-  const voci = [
+  const voci = [...(assOn() ? [['ass-chiedi', IC.mic, 'Chiedi all’assistente', 'Dimmi cosa registrare, anche a voce: preparo il riepilogo e confermi tu']] : []),
     ['new-consegna', IC.site, 'Consegna in cantiere', 'Dal magazzino o dall’officina al cantiere, con il DDT interno'],
     ['new-carico', IC.truck, 'Carico da fornitore', 'È arrivato un DDT: in magazzino o direttamente in cantiere'],
     ['new-rientro', IC.back, 'Rientro dal cantiere', 'Gli avanzi tornano in magazzino'],
     ['new-trasf', IC.swap, 'Trasferimento', 'Fra magazzino e officina, o da un cantiere all’altro'],
-    ['inventario', IC.reg, 'Inventario o rettifica', 'Conta quello che c’è, o segna materiale rotto o perso'],
-    ['fe-import', IC.receipt, 'Importa fatture', 'I file XML delle fatture elettroniche, controllati con i DDT']];
-  openSheet({title: 'Nuova registrazione', body: () => `<div class="qgrid">${voci.map(([act, ic, t, d], i) => `<button type="button" class="qa${i === 0 ? ' main' : ''}" data-act="qgo" data-go="${act}"><span class="ti">${ic}</span><span><b>${esc(t)}</b><br><span>${esc(d)}</span></span></button>`).join('')}</div>`});
+    ['inventario', IC.reg, vedeSoldi() ? 'Inventario o rettifica' : 'Conta o rettifica', 'Conta quello che c’è, o segna materiale rotto o perso'],
+    ...(vedeSoldi() ? [['fe-import', IC.receipt, 'Importa fatture', 'I file XML delle fatture elettroniche, controllati con i DDT']] : [])];
+  openSheet({title: 'Nuova registrazione', body: () => `<div class="qgrid">${voci.map(([act, ic, t, d], i) => `<button type="button" class="qa${act === 'ass-chiedi' ? ' ass' : act === 'new-consegna' ? ' main' : ''}" data-act="qgo" data-go="${act}"><span class="ti">${ic}</span><span><b>${esc(t)}</b><br><span>${esc(d)}</span></span></button>`).join('')}</div>`});
 }
 const AZ = {   // per ogni tipo: il nome e le voci [azione, etichetta, icona, classe]
-  art: id => { const a = S.data.articoli.get(id); return a && {nome: a.nome, voci: [['edit-art', 'Modifica', IC.pen], ['arch-art', a.archiviato ? 'Ripristina' : 'Archivia', IC.arch], ['del-art', 'Elimina', IC.trash, 'dan']]}; },
-  doc: id => { const d = S.data.documenti.get(id); if (!d) return null; const v = d.tipo === 'fattura' ? [] : [['edit-doc', 'Modifica', IC.pen]]; if (d.tipo === 'trasferimento') v.push(['pdf-ddt', 'Scarica il PDF', IC.down]); v.push(['del-doc', 'Elimina', IC.trash, 'dan']); return {nome: docName(d), voci: v}; },
-  forn: id => { const f = S.data.fornitori.get(id); return f && {nome: f.nome, voci: [['open-forn', 'Modifica', IC.pen], ['del-forn', 'Elimina', IC.trash, 'dan']]}; }
+  art: id => { const a = S.data.articoli.get(id); return a && {nome: a.nome, voci: vedeSoldi() ? [['edit-art', 'Modifica', IC.pen], ['arch-art', a.archiviato ? 'Ripristina' : 'Archivia', IC.arch], ['del-art', 'Elimina', IC.trash, 'dan']] : [['edit-art', 'Modifica', IC.pen]]}; },
+  doc: id => {   // chi è del magazzino corregge ed elimina solo i suoi documenti
+    const d = S.data.documenti.get(id); if (!d) return null; const mio = mioDoc(d), v = d.tipo === 'fattura' || !mio ? [] : [['edit-doc', 'Modifica', IC.pen]];
+    if (d.tipo === 'trasferimento') v.push(['pdf-ddt', 'Scarica il PDF', IC.down]); if (mio) v.push(['del-doc', 'Elimina', IC.trash, 'dan']); return {nome: docName(d), voci: v};
+  },
+  forn: id => { const f = S.data.fornitori.get(id); return f && vedeSoldi() && {nome: f.nome, voci: [['open-forn', 'Modifica', IC.pen], ['del-forn', 'Elimina', IC.trash, 'dan']]}; }
 };
 const ACT = {
   close: () => requestClose(),
@@ -145,11 +148,11 @@ const ACT = {
   'open-art': b => sheetArticolo(b.dataset.id),
   'open-cant': b => sheetCantiere(b.dataset.id),
   'open-doc': b => sheetDocumento(b.dataset.id),
-  'open-forn': b => formFornitore(b.dataset.id),
+  'open-forn': b => vedeSoldi() ? formFornitore(b.dataset.id) : sheetFornitoreOp(b.dataset.id),
   'open-luogo': b => { if (guard()) formLuogo(b.dataset.id); },
   'open-dafatt': b => sheetDaFatturare(b.dataset.id),
   'edit-art': b => { if (guard()) formArticolo(b.dataset.id); },
-  'edit-doc': b => { if (guard()) apriDoc(b.dataset.id, true); },
+  'edit-doc': b => { if (!guard()) return; if (!mioDoc(S.data.documenti.get(b.dataset.id))) { toast('Lo corregge chi l’ha registrato, o la direzione.', true); return; } apriDoc(b.dataset.id, true); },
   'edit-luogo': b => { if (guard()) formLuogo(b.dataset.id); },
   'chiudi-cant': b => { if (guard()) sheetChiudi(b.dataset.id); },
   'riapri-cant': async b => { if (!guard()) return; const l = S.data.luoghi.get(b.dataset.id); if (l && await put('luoghi', l.id, {...strip(l), stato: 'aperto', chiusura: ''})) toast('Cantiere riaperto'); },
@@ -191,6 +194,7 @@ const ACT = {
   },
   'del-doc': async b => {
     if (!guard()) return; const d = S.data.documenti.get(b.dataset.id); if (!d) return;
+    if (!mioDoc(d)) { toast('Lo elimina chi l’ha registrato, o la direzione.', true); return; }
     if (d.tipo === 'fattura') return eliminaFattura(d);
     if (d.tipo === 'carico' && d.fatturaId && S.data.documenti.has(d.fatturaId)) { await nonSi(`Questo DDT è nella ${docName(S.data.documenti.get(d.fatturaId)).toLowerCase()}: se va rifatto, elimina prima la fattura e poi reimportala.`); return; }
     if (!(await ask(`Elimino «${docName(d)}»? Giacenze e costi dei cantieri tornano come se non ci fosse.`, 'Elimina', true))) return;
@@ -226,7 +230,10 @@ const ACT = {
   // il servizio: attivazione, abbonamento e avvisi (servizio.js)
   'serv-attiva': () => { while (stack.length) closeSheet(); formServizio(); },
   'serv-check': () => servRicontrolla(),
-  'avviso-letto': b => avvisoLetto(b)
+  'avviso-letto': b => avvisoLetto(b),
+  ...ACT_ASS,   // l'assistente e la voce (assistente.js)
+  ...ACT_ACC,   // persone e PIN (accesso.js)
+  ...ACT_OP   // la pagina di oggi di chi è del magazzino (operatore.js)
 };
 
 /* ---------- eventi ---------- */
@@ -235,6 +242,7 @@ function onClick(e) {
   if (!b || b.disabled) return;
   const f = ACT[b.dataset.act]; if (!f) return;
   e.preventDefault();
+  if (!accPuo(b.dataset.act)) return;   // la direzione, chi è del magazzino, e nessuno prima del PIN
   if (b.closest('.az-menu')) { const o = sheetOf(b); if (o && top() === o) closeSheet(); }
   if (b.closest('.az-dietro')) swChiudi(false);
   f(b, e);
@@ -256,7 +264,7 @@ function onFieldEvent(e, kind) {
 function onFile(t) {
   const files = [...(t.files || [])]; t.value = '';
   if (!files.length) return;
-  if (t.dataset.file === 'import') { if (guard()) importBackup(files[0]); }
+  if (t.dataset.file === 'import') { if (guard() && accPuo('dl-backup')) importBackup(files[0]); }
   else if (t.dataset.file === 'fe') { const o = sheetOf(t); if (o) feAggiungi(o, files); }
 }
 async function saveCfg(f) {
@@ -356,7 +364,7 @@ function passoQ(b, d) {
 async function init() {
   applicaTema(temaScelto());
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (temaScelto() === 'auto') applicaTema('auto'); });
-  wire(); paint(); curRoute = route();
+  accBoot(); wire(); paint(); curRoute = route();
   S.db = await apriArchivio('cantiere-flow-v1'); S.mode = 'local'; document.body.classList.remove('nodl');
   if (ARCHIVIO.tipo === 'errore') S.ro = true;   // l'archivio non si è aperto: niente dati inseriti che andrebbero persi
   document.body.classList.toggle('ro', S.ro);
@@ -365,5 +373,6 @@ async function init() {
   subscribe();
   paint();
   if (ARCHIVIO.tipo !== 'errore') { servBoot(); setTimeout(archivioProtetto, 1500); }
+  sampleCarica(); capCarica();   // nell'anteprima su claude.ai: l'assistente chiede a Claude con la pagina stessa
 }
 init();

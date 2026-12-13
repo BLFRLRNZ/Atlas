@@ -182,7 +182,7 @@ function formFornitore(id, onSaved) {
 /* ---------- luogo: cantiere, magazzino o officina ---------- */
 function formLuogo(id, pre = {}) {
   const ex = id ? S.data.luoghi.get(id) : null;
-  const st = {tipo: ex?.tipo || (LUOGHI[pre.tipo] ? pre.tipo : 'cantiere'), nome: ex?.nome || '', indirizzo: ex?.indirizzo || '', commessa: ex?.commessa || '', cliente: ex?.cliente || '', responsabile: ex?.responsabile || '', apertura: ex?.apertura || today(), budget: +ex?.budget > 0 ? fmtIn(+ex.budget) : '', note: ex?.note || ''};
+  const st = {tipo: ex?.tipo || (LUOGHI[pre.tipo] ? pre.tipo : 'cantiere'), nome: ex?.nome || '', indirizzo: ex?.indirizzo || '', commessa: ex?.commessa || '', cliente: ex?.cliente || '', responsabile: ex?.responsabile || '', telefono: ex?.telefono || '', apertura: ex?.apertura || today(), budget: +ex?.budget > 0 ? fmtIn(+ex.budget) : '', note: ex?.note || ''};
   const usato = !!ex && [...S.data.documenti.values()].some(d => [d.luogoId, d.daId, d.aId].includes(id));
   const titolo = () => ex ? `Modifica ${LUOGHI[st.tipo][0].toLowerCase()}` : st.tipo === 'cantiere' ? 'Nuovo cantiere' : 'Nuovo magazzino o officina';
   openSheet({form: true, st, title: titolo,
@@ -193,6 +193,7 @@ function formLuogo(id, pre = {}) {
       <label class="fld"><span>Cliente</span><input type="text" data-k="cliente" value="${esc(st.cliente)}" placeholder="Es. Condominio Via Roma" autocomplete="off"></label></div>
       <div class="g2"><label class="fld"><span>Responsabile</span><input type="text" data-k="responsabile" value="${esc(st.responsabile)}" placeholder="Il capocantiere" autocomplete="off"></label>
       <label class="fld"><span>Aperto il</span><input type="date" data-k="apertura" value="${esc(st.apertura)}"></label></div>
+      <label class="fld"><span>Telefono del responsabile <small class="muted">(facoltativo)</small></span><input type="tel" data-k="telefono" value="${esc(st.telefono)}" placeholder="Per chiamarlo dal cantiere o dal furgone" autocomplete="off"></label>
       <label class="fld"><span>Previsto per i materiali, € <small class="muted">(facoltativo)</small></span><input type="text" inputmode="decimal" data-k="budget" value="${esc(st.budget)}" placeholder="Dal computo o dal preventivo" autocomplete="off"><small class="hint">Per vedere a che punto è la spesa dei materiali rispetto al previsto.</small></label>` : ''}
       <label class="fld"><span>Note</span><textarea data-k="note" rows="2">${esc(st.note)}</textarea></label>
       <p class="err" id="ferr" role="alert"></p>`,
@@ -206,7 +207,7 @@ function formLuogo(id, pre = {}) {
       if (st.tipo === 'cantiere' && String(st.budget).trim()) { budget = pnum(st.budget); if (!(budget >= 0)) return ferr(o, 'Importo previsto non valido.'); }
       if (st.tipo === 'cantiere' && st.apertura && !validIso(st.apertura)) return ferr(o, 'Data di apertura non valida.');
       const c = st.tipo === 'cantiere';
-      const doc = {...(ex ? strip(ex) : {}), tipo: st.tipo, nome, indirizzo: st.indirizzo.trim(), commessa: c ? st.commessa.trim() : '', cliente: c ? st.cliente.trim() : '', responsabile: c ? st.responsabile.trim() : '', apertura: c ? st.apertura : '', budget: c ? budget : null, note: st.note.trim(), stato: ex?.stato || 'aperto', creato: ex?.creato || Date.now()};
+      const doc = {...(ex ? strip(ex) : {}), tipo: st.tipo, nome, indirizzo: st.indirizzo.trim(), commessa: c ? st.commessa.trim() : '', cliente: c ? st.cliente.trim() : '', responsabile: c ? st.responsabile.trim() : '', telefono: c ? st.telefono.trim().slice(0, 30) : '', apertura: c ? st.apertura : '', budget: c ? budget : null, note: st.note.trim(), stato: ex?.stato || 'aperto', creato: ex?.creato || Date.now()};
       const nid = id || uid();
       if (!(await put('luoghi', nid, doc))) return;
       o.dirty = false; closeSheet();
@@ -223,7 +224,8 @@ function formCarico(id, pre = {}) {
     : {fornitoreId: pre.fornitoreId || '', numero: '', data: today(), luogoId: pre.luogoId || primoMagazzino(), note: '', righe: [nuovaRiga()]};
   if (!st.righe.length) st.righe.push(nuovaRiga());
   const lu = () => S.data.luoghi.get(st.luogoId);
-  const ctx = {prezzo: true, opts: {}, hint: r => { const x = rigaBase(r); if (!x.a || x.err) return ''; const l = lu(); return [convTxt(r), tieneMerce(l) ? `in ${l.nome} ce ne sono ${fmtQ(giac(l.id, x.a.id), x.a.unita)}` : ''].filter(Boolean).join(' · '); }};
+  const soldi = vedeSoldi();
+  const ctx = {prezzo: soldi, opts: {}, hint: r => { const x = rigaBase(r); if (!x.a || x.err) return ''; const l = lu(); return [convTxt(r), tieneMerce(l) ? `in ${l.nome} ce ne sono ${fmtQ(giac(l.id, x.a.id), x.a.unita)}` : ''].filter(Boolean).join(' · '); }};
   openSheet({form: true, st, ctx, title: ex ? 'Modifica DDT' : 'Carico da fornitore',
     body: () => { ctx.opts = {forn: st.fornitoreId}; const l = lu(); return `${ex?.fatturaId ? `<p class="note">${IC.info}<span>Questo DDT è già nella ${esc(docName(S.data.documenti.get(ex.fatturaId)))}: i prezzi vengono da lì.</span></p>` : ''}
       <label class="fld"><span>Fornitore</span><select data-k="fornitoreId"><option value="">Scegli il fornitore…</option>${fornOpts(st.fornitoreId)}<option value="__new">+ Nuovo fornitore…</option></select></label>
@@ -231,7 +233,7 @@ function formCarico(id, pre = {}) {
       ${dateFld('data', 'Data del DDT', st.data)}</div>
       <label class="fld"><span>Dove è arrivata la merce</span><select data-k="luogoId"><option value="">Scegli…</option>${luogoOpts(st.luogoId)}</select>
         <small class="hint">${!l ? 'Il magazzino, l’officina, oppure il cantiere se il fornitore ha consegnato direttamente lì.' : l.tipo === 'cantiere' ? `Consegnata in cantiere: va sulla commessa${l.commessa ? ' ' + esc(l.commessa) : ''}, senza passare dalla giacenza.` : `Entra nella giacenza di ${esc(l.nome)}.`}</small></label>
-      <h3>Righe del DDT</h3><p class="hint" style="margin:-4px 0 10px">Quantità e unità come sono scritte sul DDT (sacchi, bancali, barre…): l’app le converte. Il prezzo arriva con la fattura; se è sul DDT puoi scriverlo già.</p>
+      <h3>Righe del DDT</h3><p class="hint" style="margin:-4px 0 10px">Quantità e unità come sono scritte sul DDT (sacchi, bancali, barre…): l’app le converte. ${soldi ? 'Il prezzo arriva con la fattura; se è sul DDT puoi scriverlo già.' : 'Il prezzo lo mette la fattura.'}</p>
       ${righeHTML(st, ctx)}
       <p><button type="button" class="btn" data-act="add-riga">${IC.plus}Aggiungi riga</button></p>
       <label class="fld"><span>Note</span><textarea data-k="note" rows="2" placeholder="Es. scaricato con la gru del fornitore">${esc(st.note)}</textarea></label>
@@ -246,12 +248,13 @@ function formCarico(id, pre = {}) {
       if (!S.data.fornitori.has(st.fornitoreId)) return ferr(o, 'Scegli il fornitore.');
       if (!validIso(st.data)) return ferr(o, 'Indica la data del DDT.');
       if (!S.data.luoghi.has(st.luogoId)) return ferr(o, 'Scegli dove è arrivata la merce.');
-      const rr = righeValide(st, {prezzo: true});
+      const rr = righeValide(st, {prezzo: soldi});
       if (typeof rr === 'string') return ferr(o, rr);
       if (!rr.length) return ferr(o, 'Aggiungi almeno una riga.');
       const num = st.numero.trim();
       if (num && [...S.data.documenti.values()].some(d => d.id !== id && d.tipo === 'carico' && d.fornitoreId === st.fornitoreId && feNum1(d.numero) === feNum1(num) && String(d.data || '').slice(0, 4) === st.data.slice(0, 4))) return ferr(o, `Il DDT n. ${num} di ${fornName(st.fornitoreId)} è già registrato.`);
       const righe = rr.map(x => {
+        if (!soldi) { const v = (ex?.righe || []).find(r => r.id === x.r.id && r.articoloId === x.a.id); return {...rigaSalvata(x), prezzo: v && haPrezzo(v) ? v.prezzo : null, prezzoDa: v && haPrezzo(v) ? v.prezzoDa || 'mano' : null}; }
         const r0 = st.righe.find(r => r.id === x.r.id), stesso = r0?.prezzoDa === 'fattura' && String(r0.prezzo) === String(r0.prezzo0);
         return {...rigaSalvata(x), prezzo: x.prezzo, prezzoDa: x.prezzo == null ? null : stesso ? 'fattura' : 'mano'};
       });
@@ -299,7 +302,7 @@ function formTrasferimento(id, pre = {}) {
       <label class="fld"><span>Trasporto a cura di</span><input type="text" data-k="trasporto" value="${esc(st.trasporto)}" autocomplete="off" placeholder="Es. Mittente, furgone AB 123 CD"></label>
       <label class="fld"><span>Note</span><textarea data-k="note" rows="2">${esc(st.note)}</textarea></label>
       <p class="err" id="ferr" role="alert"></p>`; },
-    foot: () => { const v = totRighe(st, st.data); return `${v ? `<span class="foot-tot" id="tot-di"><small>${v.n === 1 ? '1 materiale' : v.n + ' materiali'}</small><b>${v.senza && !v.v ? '—' : EUR(v.v)}</b></span>` : ''}${foot(ex ? 'Salva modifiche' : 'Registra e crea il DDT')}`; },
+    foot: () => { const v = totRighe(st, st.data); return `${v && vedeSoldi() ? `<span class="foot-tot" id="tot-di"><small>${v.n === 1 ? '1 materiale' : v.n + ' materiali'}</small><b>${v.senza && !v.v ? '—' : EUR(v.v)}</b></span>` : ''}${foot(ex ? 'Salva modifiche' : 'Registra e crea il DDT')}`; },
     onField: (k, o, kind, el) => {
       if (rigaAggiorna(o, k)) return;
       if (k === 'numero') st.numAuto = false;
@@ -351,7 +354,7 @@ function formRettifica(id, pre = {}) {
   }};
   const labelQ = () => st.motivo === 'inventario' ? 'Contati' : st.motivo === 'iniziale' ? 'Quantità presente' : st.motivo === 'perso' ? 'Quantità persa' : 'Quantità da togliere';
   openSheet({form: true, st, ctx, title: ex ? 'Modifica rettifica' : st.motivo === 'iniziale' ? 'Merce già presente' : 'Inventario o rettifica',
-    body: () => { ctx.prezzo = st.motivo === 'iniziale'; ctx.prezzoPh = 'Quanto l’avete pagato'; ctx.labelQ = labelQ(); return `<div class="fld"><span>Che cosa registri</span>${fseg('motivo', st.motivo, MOTIVI_F)}</div>
+    body: () => { ctx.prezzo = st.motivo === 'iniziale' && vedeSoldi(); ctx.prezzoPh = 'Quanto l’avete pagato'; ctx.labelQ = labelQ(); return `<div class="fld"><span>Che cosa registri</span>${fseg('motivo', st.motivo, vedeSoldi() || st.motivo === 'iniziale' ? MOTIVI_F : MOTIVI_F.filter(m => m[0] !== 'iniziale'))}</div>
       <p class="hint" style="margin:-6px 0 14px">${({inventario: 'Scrivi quanto conti davvero: l’app registra la differenza con la giacenza.', rotto: 'Materiale rotto, bagnato o scaduto da buttare: esce dalla giacenza.', perso: 'Materiale che non si trova più: esce dalla giacenza.', iniziale: 'La merce che c’è già quando cominci a usare l’app, con il prezzo pagato: serve a dare un valore alle consegne.'})[st.motivo] || ''}</p>
       <div class="g2"><label class="fld"><span>Dove</span><select data-k="luogoId">${luogoOpts(st.luogoId, {cant: false})}</select></label>${dateFld('data', 'Data', st.data)}</div>
       ${st.motivo === 'inventario' && !ex ? `<p><button type="button" class="btn sm" data-act="rett-tutti">${IC.reg}Metti tutti gli articoli in giacenza</button></p>` : ''}
@@ -364,7 +367,7 @@ function formRettifica(id, pre = {}) {
     onSave: async o => {
       if (!tieneMerce(S.data.luoghi.get(st.luogoId))) return ferr(o, 'Scegli il magazzino o l’officina.');
       if (!validIso(st.data)) return ferr(o, 'Data non valida.');
-      const rr = righeValide(st, {prezzo: st.motivo === 'iniziale', zero: st.motivo === 'inventario'});
+      const rr = righeValide(st, {prezzo: st.motivo === 'iniziale' && vedeSoldi(), zero: st.motivo === 'inventario'});
       if (typeof rr === 'string') return ferr(o, rr);
       if (!rr.length) return ferr(o, 'Aggiungi almeno una riga.');
       const righe = rr.map(x => {

@@ -4,7 +4,7 @@ Atlas fa parte di **Cosmos**, la linea di gestionali di **Cosmos Technology**.
 
 **L'app: <https://blfrlrnz.github.io/Atlas/>** (GitHub Pages, dal ramo `main`). Si apre dal browser; sul telefono si aggiunge alla schermata Home e funziona anche senza rete.
 
-Web app per il magazzino materiali di un'impresa edile con magazzino, officine e cantieri. Tiene le giacenze, le consegne e i rientri dei cantieri, i DDT dei fornitori e quelli interni, e controlla le fatture elettroniche con i DDT. Funziona dal browser, sul telefono come sul computer, anche senza rete.
+Web app per il magazzino materiali di un'impresa edile con magazzino, officine e cantieri. Tiene le giacenze, le consegne e i rientri dei cantieri, i DDT dei fornitori e quelli interni, e controlla le fatture elettroniche con i DDT. Funziona dal browser, sul telefono come sul computer, anche senza rete. Con l'**assistente** si usa anche a voce: «porta dieci sacchi di malta alla villetta», e Atlas prepara il DDT interno da confermare.
 
 È nata dal motore di [Barista Flow](https://github.com/BLFRLRNZ/BaristaFlow): archivio sul dispositivo, fogli e moduli, PDF senza librerie, lettura delle fatture elettroniche (XML, .p7m, zip), stile e lavoro offline. Il magazzino edile ha però le sue regole, scritte da capo.
 
@@ -43,8 +43,33 @@ Atlas si attiva come Barista Flow: con l'**indirizzo del servizio** e il **codic
 - **Avvisi**: quelli che chi gestisce il servizio scrive in Cosmos per le imprese di Atlas, o per questa impresa, compaiono in Oggi e si chiudono con la X.
 - **Anagrafica**: nome, ragione sociale, partita IVA, sede e contatti dell'impresa vanno al ponte, per l'anagrafica dei clienti in Cosmos. Magazzino, cantieri e documenti restano sul dispositivo.
 - **Aiuto**: il contatto scritto nella console (telefono, email) in fondo alle Impostazioni.
+- **Assistente**: se in Cosmos l'impresa ha l'assistente nel piano (dalla versione 18 del ponte). Senza, la chat **Aiuto** risponde su come si usa l'app (vedi sotto).
 
 Il servizio vale dove il ponte si raggiunge: l'app pubblicata sul sito. Nell'anteprima su claude.ai non c'è, e non serve.
+
+## L'assistente, anche a voce
+
+Pensato per chi è in cantiere o in magazzino, magari con i guanti. Il **microfono in alto** apre l'assistente e ascolta subito; c'è anche nel + («Chiedi all'assistente»). Si parla o si scrive, in italiano normale: risponde Claude attraverso il ponte di Cosmos, con il conteggio delle richieste del mese.
+
+- **Legge i dati**: giacenze per luogo, un cantiere e la sua commessa, documenti, movimenti, prezzi, consumi, cosa va sistemato. Sotto la risposta compaiono le righe vere, da toccare.
+- **Prepara le registrazioni**: consegne in cantiere, rientri e trasferimenti (DDT interno, anche il PDF), carichi da fornitore, inventario e rettifiche, articoli, luoghi, fornitori, chiusura e riapertura dei cantieri, correzioni ai documenti, archivio, dati dell'impresa. Le quantità si dicono come vengono («un bancale», «due barre del 12»): l'app converte, e se un articolo non conosce l'unità l'assistente chiede la conversione. Più cose nella stessa frase si confermano insieme («è arrivato il DDT di Edilmateriali con dieci rotoli di rete nuova»: articolo nuovo e carico).
+- **Niente si scrive senza conferma**: ogni registrazione è un riepilogo con «Conferma», che si tocca o si dice («sì»; «no» la lascia stare). Dopo, «annulla» rimette i dati com'erano. Eliminare per sempre si fa solo con il tasto rosso, mai a voce. Le fatture si importano e si eliminano dall'app.
+- **A mani libere**: a fine frase la domanda parte da sola, la risposta si legge ad alta voce e Atlas si rimette ad ascoltare. Toccando il microfono mentre parla lo si interrompe; «basta» chiude. La lettura ad alta voce si spegne dalla chat. Usa il riconoscimento e la voce del browser del telefono, dove ci sono (Chrome su Android li ha); dove mancano, il microfono porta alla dettatura della tastiera.
+- **Aiuto**: senza l'assistente nel piano, in alto c'è il fumetto della chat Aiuto, che risponde solo su come si usa Atlas (con la guida dell'app), senza vedere i dati.
+- **Nell'anteprima su claude.ai** l'assistente funziona senza servizio, con Claude della pagina («sample»), la dettatura e la voce di Claude: lì il microfono si tocca a ogni turno.
+
+## Persone e PIN: la direzione e il magazzino
+
+Di partenza Atlas si apre e mostra tutto, come sempre. In **Impostazioni → Persone e PIN** la direzione accende l'accesso con il PIN: prima crea sé stessa (direzione), poi aggiunge chi lavora in magazzino, ognuno con il suo PIN di 4 cifre.
+
+- **Chi lavora oggi?** Con l'accesso acceso l'app si apre sui nomi: si tocca il proprio e si mette il PIN. «Ricordami su questo telefono» tiene dentro anche alla prossima apertura (per il telefono personale); senza, dopo 10 minuti senza usarla l'app torna ai nomi (per il tablet di tutti). In alto le iniziali di chi è dentro: da lì «Cambia persona» e «Cambia il PIN». Dopo 5 PIN sbagliati si aspetta mezzo minuto.
+- **Direzione**: vede tutto, come prima, e in più chi ha registrato ogni documento.
+- **Magazzino**: vede le quantità, dove sta la merce, i cantieri (indirizzo con «Portami lì» e il responsabile da chiamare, il materiale arrivato), i DDT e i fornitori con il telefono. Registra consegne, arrivi, rientri, trasferimenti e inventari; l'arrivo dal fornitore senza prezzi, che arrivano con la fattura. Non vede prezzi, valori, costi dei cantieri, fatture, backup né le impostazioni dell'impresa; corregge ed elimina solo i documenti registrati da lui.
+- **Oggi del magazzino**, prima la voce: il microfono grande dell'assistente con tre esempi, sotto le quattro registrazioni (Consegna, Arrivo, Rientro, Conta) e «Fatti oggi da te». Senza assistente, le quattro registrazioni diventano tasti grandi.
+- **L'assistente** segue chi parla: a chi è del magazzino non dice prezzi né costi (gli strumenti glieli tolgono già prima di Claude), non prepara eliminazioni, archivi, chiusure di cantieri o modifiche a luoghi, fornitori e impresa.
+- **PIN dimenticato**: chi è del magazzino lo chiede alla direzione; la direzione lo rifà con il codice dell'impresa (quello del servizio) o, senza servizio, con la partita IVA.
+
+Il PIN separa il lavoro, non è una cassaforte: tutti i dati, prezzi compresi, restano nell'archivio di questo dispositivo, e chi sa usare gli strumenti del browser ci arriva. La separazione vera, con il telefono del magazziniere che i prezzi non li riceve proprio, verrà con l'archivio condiviso fra i dispositivi.
 
 ## Come è fatta
 
@@ -55,11 +80,14 @@ Un solo file, `index.html`, con HTML, CSS e JavaScript insieme: si apre dal brow
   - `views.js` le pagine · `forms.js` i moduli · `dettagli.js` articolo, cantiere, documento · `fogli.js` e `righe.js` fogli e righe (da Barista Flow)
   - `fe-lettura.js` lettura delle fatture elettroniche (da Barista Flow) · `fatture.js` abbinamento ai DDT e controllo · `pdf.js` DDT interno e riepilogo del cantiere
   - `esempi.js` l'impresa di esempio · `servizio.js` il servizio: attivazione, abbonamento, avvisi, anagrafica · `main.js` azioni, avvio
-- `test/`: prove in un browser vero con Playwright. `python3 build.py && python3 test/test_app.py && python3 test/test_impresa.py && python3 test/test_servizio.py`. L'ultima prova Atlas con il ponte vero, nel Google finto del repository della console: va messo accanto (o indicato con `COSMOS=percorso`).
+  - `accesso.js` persone, PIN, «Chi lavora oggi?» e cosa può fare chi · `operatore.js` l'app di chi è del magazzino: Oggi con la voce, cantieri, DDT e fornitori senza soldi
+  - `assistente.js` la chat, gli strumenti di lettura e i due modi di chiedere a Claude (il ponte, o «sample» nell'anteprima) · `azioni.js` gli strumenti che preparano le registrazioni, la conferma e l'annullamento · `voce.js` ascoltare e leggere ad alta voce · `guida.md` la guida dell'app che l'assistente e la chat Aiuto conoscono
+- `test/`: prove in un browser vero con Playwright. `python3 build.py && python3 test/test_app.py && python3 test/test_impresa.py && python3 test/test_assistente.py && python3 test/test_accesso.py && python3 test/test_servizio.py`. `test_accesso` prova le persone, il PIN e l'app del magazzino. `test_assistente` usa un ponte finto, la voce finta del telefono e l'anteprima finta di claude.ai. `test_servizio` prova Atlas con il ponte vero, nel Google finto del repository della console: va messo accanto (o indicato con `COSMOS=percorso`).
 
 ## Prossimi passi
 
-- **Più dispositivi**: magazziniere, capocantieri e ufficio con gli stessi dati, con lo script Google dell'impresa (come la sincronizzazione di Barista Flow). L'archivio è già pronto: ogni elemento sa quando è cambiato.
+- **Più dispositivi**: magazziniere, capocantieri e ufficio con gli stessi dati, con lo script Google dell'impresa (come la sincronizzazione di Barista Flow). L'archivio è già pronto: ogni elemento sa quando è cambiato. Con i dati condivisi, al telefono di chi è del magazzino i prezzi non arrivano proprio.
+- **Il capocantiere**: un terzo profilo, con i suoi cantieri, gli arrivi e i rientri, e le richieste di materiale al magazzino.
 - **La bolla in foto**: il capocantiere fotografa il DDT del fornitore e Claude lo legge (fornitore, numero, righe, indirizzo di consegna → cantiere), passando dal ponte di Cosmos.
 - **L'ecosistema**: attrezzature con QR e «chi ce l'ha», noleggi in scadenza, officina con le lavorazioni, mezzi, consegna dei DPI.
 

@@ -32,10 +32,10 @@ const servQuando = t => {   // oggi alle 9:05, ieri alle 18:30, il 3 dicembre
 };
 
 /* --- le richieste al ponte: GET o POST con un testo JSON, richieste «semplici» che lo script di Google accetta da un altro sito --- */
-async function servReq(c, body) {
+async function servReq(c, body, ms = 30000) {   // ms: l'assistente, che ragiona e usa gli strumenti, ha più tempo
   const u = new URL(c.url);
   if (!body) { u.searchParams.set('codice', c.codice); u.searchParams.set('app', appVersione()); u.searchParams.set('prodotto', PRODOTTO); }   // con la versione: chi gestisce il servizio vede chi va aggiornato
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   let txt;
   try {
     const r = await fetch(u.href, body ? {method: 'POST', body: JSON.stringify({...body, codice: c.codice, prodotto: PRODOTTO}), signal: ctl.signal, cache: 'no-store'} : {signal: ctl.signal, cache: 'no-store'});
@@ -67,7 +67,9 @@ function servSalva(j) {   // null: il ponte non conosce più questo codice
       servizio: {stato: ['attivo', 'limitato', 'sospeso'].includes(s.stato) ? s.stato : 'attivo', fase: String(s.fase || ''), coperto: validIso(s.coperto) ? s.coperto : '',
         entro: validIso(s.entro) ? s.entro : '', giorni: +s.giorni || 0, prossimo: p, sola: validIso(s.sola) ? s.sola : '', primo: !!s.primo, gratis: !!s.gratis, manuale: !!s.manuale},
       avvisi: (Array.isArray(j.avvisi) ? j.avvisi : []).slice(0, 5).map(a => ({id: String(a?.id || '').slice(0, 40), testo: String(a?.testo || '').slice(0, 280), importante: !!a?.importante})).filter(a => a.id && a.testo),
-      contatto: String(j.contatto || '').slice(0, 140), impresa: String(j.cliente || j.bar || '').slice(0, 80), versione: +j.versione || 0, t: Date.now()}));
+      contatto: String(j.contatto || '').slice(0, 140), impresa: String(j.cliente || j.bar || '').slice(0, 80), versione: +j.versione || 0, t: Date.now(),
+      // l'assistente nel piano (dal ponte 18), o la chat Aiuto, con le richieste rimaste nel mese
+      assistente: j.assistente === true, aiuto: j.aiuto === true, assistenteRimaste: +j.assistenteRimaste >= 0 ? +j.assistenteRimaste : null, aiutoRimaste: +j.aiutoRimaste >= 0 ? +j.aiutoRimaste : null}));
   }
   servApplica();
 }

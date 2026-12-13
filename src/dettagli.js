@@ -16,20 +16,20 @@ const piuAzioni = (k, id) => S.ro ? '' : `<button type="button" class="btn icon"
 function sheetArticolo(id) { openSheet({live: true, tall: true, cosa: 'art:' + id, title: () => S.data.articoli.get(id)?.nome || 'Articolo', head: () => S.data.articoli.has(id) ? piuAzioni('art', id) : '', body: () => artBody(id), foot: () => artFoot(id)}); }
 function artBody(id) {
   const a = S.data.articoli.get(id); if (!a) return empty('Articolo eliminato.');
-  const Dd = drv(), ls = luoghiMerce(), tq = giacTot(id), lp = lastPrice(id), ps = Dd.prices.get(id) || [];
+  const Dd = drv(), ls = luoghiMerce(), tq = giacTot(id), lp = lastPrice(id), ps = Dd.prices.get(id) || [], soldi = vedeSoldi();
   const conv = (a.conv || []).filter(x => +x.k > 0).map(x => `1 ${uNome(x.u, 1)} = ${num(+x.k)} ${uNome(a.unita, +x.k)}`);
   const perLuogo = ls.map(l => [l, giac(l.id, id)]).filter(([, q]) => Math.abs(q) > EPS);
   const cant = [...Dd.cons.entries()].map(([lid, c]) => [S.data.luoghi.get(lid), c.art.get(id)]).filter(([l, x]) => l && x && Math.abs(x.q) > EPS).sort((p, q) => q[1].q - p[1].q);
   const movs = [...(Dd.movArt.get(id) || [])].sort((p, q) => docOrd(q.d, p.d)).slice(0, 30);
   const codici = [...S.data.fornitori.values()].flatMap(f => Object.entries(f.abbinamenti || {}).filter(([, m]) => m.a === id).map(([k, m]) => ({f, k, m})));
   return `<div class="dh"><p class="muted">${esc([catNome(a.categoria), a.codice ? 'codice ' + a.codice : '', `si conta in ${uLungo(a.unita)}`].filter(Boolean).join(' · '))}</p></div>
-    <div class="kv"><div><small>In giacenza</small><b>${esc(fmtQ(tq, a.unita))}</b></div><div><small>Ultimo prezzo pagato</small><b>${lp != null ? EUR(lp) : '—'}</b></div><div><small>Valore in giacenza</small><b>${lp != null ? EUR0(tq * Dd.priceAt(id, today())) : '—'}</b></div>${+a.scortaMin > 0 ? `<div><small>Scorta minima</small><b class="${tq < +a.scortaMin - EPS ? 'up' : ''}">${esc(fmtQ(+a.scortaMin, a.unita))}</b></div>` : ''}</div>
+    <div class="kv"><div><small>In giacenza</small><b>${esc(fmtQ(tq, a.unita))}</b></div>${soldi ? `<div><small>Ultimo prezzo pagato</small><b>${lp != null ? EUR(lp) : '—'}</b></div><div><small>Valore in giacenza</small><b>${lp != null ? EUR0(tq * Dd.priceAt(id, today())) : '—'}</b></div>` : ''}${+a.scortaMin > 0 ? `<div><small>Scorta minima</small><b class="${tq < +a.scortaMin - EPS ? 'up' : ''}">${esc(fmtQ(+a.scortaMin, a.unita))}</b></div>` : ''}</div>
     ${conv.length ? `<p class="muted">${esc(conv.join(' · '))}${altraU(a, tq) ? ` · in giacenza ${esc(altraU(a, tq))}` : ''}</p>` : ''}
     ${perLuogo.length ? `<h3>Dove si trova</h3><div class="list">${perLuogo.map(([l, q]) => `<div class="row">${av(lIc(l), q < 0 ? 'red' : '')}<span class="m"><b>${esc(l.nome)}</b>${q < 0 ? '<span>Giacenza negativa: manca un carico o va fatto l’inventario</span>' : ''}</span><span class="s"><span class="q">${esc(fmtQ(q, a.unita))}</span></span></div>`).join('')}</div>` : ''}
-    ${cant.length ? `<h3>Andato nei cantieri</h3><div class="list">${cant.map(([l, x]) => `<button type="button" class="row" data-act="open-cant" data-id="${esc(l.id)}">${av(IC.site)}<span class="m"><b>${esc(l.nome)}</b><span>${x.rie > EPS ? `arrivati ${esc(fmtQ(x.arr, a.unita))}, rientrati ${esc(fmtQ(x.rie, a.unita))}` : 'consumato all’arrivo'}${l.stato === 'chiuso' ? ' · chiuso' : ''}</span></span><span class="s"><span class="q">${esc(fmtQ(x.q, a.unita))}</span><small class="muted">${EUR0(x.v)}</small></span></button>`).join('')}</div>` : ''}
-    ${ps.length ? `<h3>Prezzi pagati</h3><div class="list">${[...ps].reverse().slice(0, 12).map((x, i, arr) => { const pr = arr[i + 1], ch = pr && pr.p > 0 ? (x.p - pr.p) / pr.p : null; return `<button type="button" class="row" data-act="open-doc" data-id="${esc(x.docId)}">${av(IC.tag, ch > 0.005 ? 'red' : ch < -0.005 ? 'good' : '')}<span class="m"><b>${EUR(x.p)} ${esc(perU(a.unita))}</b><span>${fmtD(x.date)} · ${esc([fornName(x.forn), FONTI[x.fonte]].filter(Boolean).join(' · '))}</span></span><span class="s">${ch != null && Math.abs(ch) > 0.004 ? `<span class="chip ${ch > 0 ? 'up' : 'down'}">${pct(ch)}</span>` : ''}${i === 0 ? spark(ps.slice(-12)) : ''}</span></button>`; }).join('')}</div>` : '<p class="muted">Ancora nessun prezzo: arriva con la prima fattura importata, con la merce già presente o con un DDT che lo riporta.</p>'}
+    ${cant.length ? `<h3>Andato nei cantieri</h3><div class="list">${cant.map(([l, x]) => `<button type="button" class="row" data-act="open-cant" data-id="${esc(l.id)}">${av(IC.site)}<span class="m"><b>${esc(l.nome)}</b><span>${x.rie > EPS ? `arrivati ${esc(fmtQ(x.arr, a.unita))}, rientrati ${esc(fmtQ(x.rie, a.unita))}` : 'consumato all’arrivo'}${l.stato === 'chiuso' ? ' · chiuso' : ''}</span></span><span class="s"><span class="q">${esc(fmtQ(x.q, a.unita))}</span>${soldi ? `<small class="muted">${EUR0(x.v)}</small>` : ''}</span></button>`).join('')}</div>` : ''}
+    ${!soldi ? '' : ps.length ? `<h3>Prezzi pagati</h3><div class="list">${[...ps].reverse().slice(0, 12).map((x, i, arr) => { const pr = arr[i + 1], ch = pr && pr.p > 0 ? (x.p - pr.p) / pr.p : null; return `<button type="button" class="row" data-act="open-doc" data-id="${esc(x.docId)}">${av(IC.tag, ch > 0.005 ? 'red' : ch < -0.005 ? 'good' : '')}<span class="m"><b>${EUR(x.p)} ${esc(perU(a.unita))}</b><span>${fmtD(x.date)} · ${esc([fornName(x.forn), FONTI[x.fonte]].filter(Boolean).join(' · '))}</span></span><span class="s">${ch != null && Math.abs(ch) > 0.004 ? `<span class="chip ${ch > 0 ? 'up' : 'down'}">${pct(ch)}</span>` : ''}${i === 0 ? spark(ps.slice(-12)) : ''}</span></button>`; }).join('')}</div>` : '<p class="muted">Ancora nessun prezzo: arriva con la prima fattura importata, con la merce già presente o con un DDT che lo riporta.</p>'}
     ${codici.length ? `<h3>Come lo scrivono i fornitori</h3><div class="list">${codici.map(({f, k, m}) => `<div class="row">${av(initials(f.nome))}<span class="m"><b>${esc(f.nome)}</b><span>${esc(m.d || k.slice(2))}${m.um ? ` · ${esc(m.um)}` : ''}${+m.f > 0 && +m.f !== 1 ? ` · 1 ${esc(m.um || 'unità')} = ${num(+m.f)} ${esc(uNome(a.unita, +m.f))}` : ''}</span></span></div>`).join('')}</div>` : ''}
-    <h3>Ultimi movimenti</h3>${movs.length ? `<div class="list">${movs.map(m => { const l = S.data.luoghi.get(m.lid); return `<button type="button" class="row" data-act="open-doc" data-id="${esc(m.d.id)}">${av(DOCAB[m.d.tipo] || 'DOC', m.q < 0 ? '' : 'good')}<span class="m"><b>${esc(l?.nome || 'Luogo eliminato')}</b><span>${esc(docName(m.d))}${m.d.tipo === 'carico' ? ' · ' + esc(fornName(m.d.fornitoreId)) : m.d.tipo === 'trasferimento' ? ' · ' + esc(causale(m.d).toLowerCase()) : ''}</span></span><span class="s"><span class="q">${m.q > 0 ? '+' : '−'}${esc(fmtQ(Math.abs(m.q), a.unita))}</span></span></button>`; }).join('')}</div>` : '<p class="muted">Nessun movimento.</p>'}
+    <h3>Ultimi movimenti</h3>${movs.length ? `<div class="list">${movs.map(m => { const l = S.data.luoghi.get(m.lid); return `<button type="button" class="row" data-act="open-doc" data-id="${esc(m.d.id)}">${av(DOCAB[m.d.tipo] || 'DOC', m.q < 0 ? '' : 'good')}<span class="m"><b>${esc(l?.nome || 'Luogo eliminato')}</b><span>${esc(docName(m.d))}${m.d.tipo === 'carico' ? ' · ' + esc(fornName(m.d.fornitoreId)) : m.d.tipo === 'trasferimento' ? ' · ' + esc(causale(m.d).toLowerCase()) : ''}${m.d.chiNome ? ' · ' + esc(m.d.chiNome) : ''}</span></span><span class="s"><span class="q">${m.q > 0 ? '+' : '−'}${esc(fmtQ(Math.abs(m.q), a.unita))}</span></span></button>`; }).join('')}</div>` : '<p class="muted">Nessun movimento.</p>'}
     ${a.note ? `<h3>Note</h3><p style="white-space:pre-wrap">${esc(a.note)}</p>` : ''}`;
 }
 function artFoot(id) {
@@ -38,7 +38,7 @@ function artFoot(id) {
 }
 
 /* --- cantiere --- */
-function sheetCantiere(id) { openSheet({live: true, tall: true, cosa: 'cant:' + id, title: () => S.data.luoghi.get(id)?.nome || 'Cantiere', head: () => S.data.luoghi.has(id) ? `<button type="button" class="btn icon dl" data-act="pdf-cant" data-id="${esc(id)}" aria-label="Riepilogo in PDF" title="Riepilogo in PDF">${IC.down}</button>` : '', body: () => cantBody(id), foot: () => cantFoot(id)}); }
+function sheetCantiere(id) { openSheet({live: true, tall: true, cosa: 'cant:' + id, title: () => S.data.luoghi.get(id)?.nome || 'Cantiere', head: () => S.data.luoghi.has(id) && vedeSoldi() ? `<button type="button" class="btn icon dl" data-act="pdf-cant" data-id="${esc(id)}" aria-label="Riepilogo in PDF" title="Riepilogo in PDF">${IC.down}</button>` : '', body: () => cantBody(id), foot: () => cantFoot(id)}); }
 /* il contagiri: un arco di 240° con le tacche (0, metà, previsto), pieno quanto il materiale arrivato sul previsto */
 const ARCO = 'M 102.26 158 A 84 84 0 1 1 247.74 158';
 function contagiri(p, conf) {
@@ -50,6 +50,7 @@ function contagiri(p, conf) {
     <div class="gauge-c" aria-hidden="true"><b>${Math.round(p * 100)}%</b><span>del previsto</span></div></div>`;
 }
 function cantBody(id) {
+  if (!vedeSoldi()) return cantBodyOp(id);
   const l = S.data.luoghi.get(id); if (!l) return empty('Cantiere eliminato.');
   const c = consDi(id), b = +l.budget > 0 ? +l.budget : 0, p = b ? c.tot / b : 0;
   const arts = [...c.art.entries()].map(([aid, x]) => ({a: S.data.articoli.get(aid), aid, x})).filter(y => Math.abs(y.x.q) > EPS || Math.abs(y.x.v) > 0.005).sort((m, n) => n.x.v - m.x.v);
@@ -80,6 +81,7 @@ function cantFoot(id) {
 /* --- documento --- */
 function sheetDocumento(id) { openSheet({live: true, tall: true, cosa: 'doc:' + id, title: () => { const d = S.data.documenti.get(id); return d ? docTitolo(d) : 'Documento eliminato'; }, head: () => S.data.documenti.has(id) ? piuAzioni('doc', id) : '', body: () => docBody(id), foot: () => docFoot(id)}); }
 function righeTab(d) {
+  if (!vedeSoldi()) return righeTabOp(d);
   const Dd = drv(), ret = d.tipo === 'rettifica';
   let tot = 0, provv = false;
   const rows = (d.righe || []).map(r => {
@@ -93,14 +95,14 @@ function righeTab(d) {
 const DIFF_IC = {qta: IC.scale, prezzo: IC.trend, ddt: IC.truck, art: IC.box, nonfatt: IC.box};
 function docBody(id) {
   const d = S.data.documenti.get(id); if (!d) return empty('Documento eliminato.');
-  if (d.tipo === 'fattura') return fattBody(d);
+  if (d.tipo === 'fattura') return vedeSoldi() ? fattBody(d) : empty('Le fatture le vede la direzione.', IC.lock);
   const f = d.fatturaId ? S.data.documenti.get(d.fatturaId) : null;
   let head = '';
-  if (d.tipo === 'carico') head = `<div class="dh"><p class="muted">${esc(fornName(d.fornitoreId) || 'Fornitore non indicato')} → ${esc(lNome(d.luogoId))}</p><p>${esc(cap(fmtL(d.data, true)))}</p>${f ? `<button type="button" class="chip okk" data-act="open-doc" data-id="${esc(f.id)}">Nella ${esc(docName(f).toLowerCase())}</button>` : `<span class="chip ${daysBetween(d.data, today()) > cfg().giorniFattura ? 'amb' : ''}">In attesa di fattura da ${daysBetween(d.data, today())} giorni</span>`}</div>
+  if (d.tipo === 'carico') head = `<div class="dh"><p class="muted">${esc(fornName(d.fornitoreId) || 'Fornitore non indicato')} → ${esc(lNome(d.luogoId))}</p><p>${esc(cap(fmtL(d.data, true)))}</p>${!vedeSoldi() ? '' : f ? `<button type="button" class="chip okk" data-act="open-doc" data-id="${esc(f.id)}">Nella ${esc(docName(f).toLowerCase())}</button>` : `<span class="chip ${daysBetween(d.data, today()) > cfg().giorniFattura ? 'amb' : ''}">In attesa di fattura da ${daysBetween(d.data, today())} giorni</span>`}</div>
     ${S.data.luoghi.get(d.luogoId)?.tipo === 'cantiere' ? `<p class="note">${IC.site}<span>Consegnato direttamente in cantiere: è sulla commessa${S.data.luoghi.get(d.luogoId).commessa ? ' ' + esc(S.data.luoghi.get(d.luogoId).commessa) : ''}, senza passare dal magazzino.</span></p>` : ''}`;
   if (d.tipo === 'trasferimento') head = `<div class="dh"><p class="muted">${esc(causale(d))}, ${esc(fmtL(d.data, true))}</p><p>${esc(lNome(d.daId))} → ${esc(lNome(d.aId))}</p>${d.trasporto ? `<p class="muted">Trasporto a cura di: ${esc(d.trasporto)}</p>` : ''}</div>`;
   if (d.tipo === 'rettifica') head = `<div class="dh"><p class="muted">${esc(lNome(d.luogoId))}, ${esc(fmtL(d.data, true))}</p></div>`;
-  return `${head}${righeTab(d)}${d.note ? `<h3>Note</h3><p style="white-space:pre-wrap">${esc(d.note)}</p>` : ''}`;
+  return `${head}${d.chiNome ? `<p class="muted chi-reg">${IC.user}<span>Registrato da ${esc(d.chiNome)}</span></p>` : ''}${righeTab(d)}${d.note ? `<h3>Note</h3><p style="white-space:pre-wrap">${esc(d.note)}</p>` : ''}`;
 }
 /* fattura contro DDT, articolo per articolo: quanto c'è in fattura, quanto è arrivato coi DDT collegati, e la differenza in euro */
 function confronto(d) {
@@ -150,7 +152,7 @@ function docFoot(id) {
     return (d.esito?.diff || []).length ? `<button type="button" class="btn" data-act="ft-stato" data-id="${esc(id)}" data-v="da-controllare">Da ricontrollare</button>` : '';
   }
   if (d.tipo === 'trasferimento') return `<button type="button" class="btn pri" data-act="pdf-ddt" data-id="${esc(id)}">${IC.down}Scarica il PDF</button>`;
-  return `<button type="button" class="btn pri" data-act="edit-doc" data-id="${esc(id)}">${IC.pen}Modifica</button>`;
+  return mioDoc(d) ? `<button type="button" class="btn pri" data-act="edit-doc" data-id="${esc(id)}">${IC.pen}Modifica</button>` : '';
 }
 /* i DDT di un fornitore in attesa di fattura */
 function sheetDaFatturare(fid) {
