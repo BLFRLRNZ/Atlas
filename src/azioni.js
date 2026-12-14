@@ -1,5 +1,5 @@
 /* ---------- l'assistente che gestisce l'app: le azioni, con il riepilogo da confermare ----------
-   Come in Barista Flow: gli strumenti che cambiano i dati non scrivono niente da soli. Preparano una proposta: il
+   Come in Hestia: gli strumenti che cambiano i dati non scrivono niente da soli. Preparano una proposta: il
    riepilogo da leggere e le operazioni sui dati (documenti delle raccolte da scrivere o da togliere), fatte con le
    stesse regole dei moduli dell'app (conversioni, numero del DDT interno, giacenze). La chat la mostra con «Conferma»;
    eliminare per sempre ha il suo tasto rosso e non si conferma a voce. Le proposte di una stessa risposta si preparano

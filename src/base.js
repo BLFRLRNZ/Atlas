@@ -1,6 +1,6 @@
 /* ---------- Atlas ----------
    Il magazzino materiali di un'impresa edile: magazzino, officine e cantieri. Fa parte di Cosmos, la linea di gestionali
-   di Cosmos Technology, e nasce dal motore di Barista Flow (archivio sul dispositivo, fogli, PDF, lettura delle fatture
+   di Cosmos Technology, e nasce dal motore di Hestia, allora Barista Flow (archivio sul dispositivo, fogli, PDF, lettura delle fatture
    elettroniche); qui la merce si muove fra i luoghi e quello che arriva in cantiere va sulla sua commessa: consumato
    all'arrivo, gli avanzi rientrano. */
 const APP = 'Atlas';

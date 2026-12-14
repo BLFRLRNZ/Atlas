@@ -54,7 +54,7 @@ def shot(pg, n): pg.wait_for_timeout(500); pg.screenshot(path=str(SHOTS / f"{n}.
 try:
     AT = rpc("aggiungi", {"nome": "Edilizia Morabito", "prodotto": "atlas", "piano": "mensile", "canone": "89", "inizio": iso(OGGI)})["codice"]
     BF = rpc("aggiungi", {"nome": "Bar Centrale", "piano": "mensile", "canone": "39", "inizio": iso(OGGI)})["codice"]
-    check(AT.startswith("AT-") and BF.startswith("BF-"), f"nella console: un’impresa di Atlas ({AT}) e un bar di Barista Flow ({BF})")
+    check(AT.startswith("AT-") and BF.startswith("BF-"), f"nella console: un’impresa di Atlas ({AT}) e un bar di Hestia ({BF})")
     with sync_playwright() as p:
         try: b = p.chromium.launch()
         except Exception: b = p.chromium.launch(channel="chrome")
@@ -69,7 +69,7 @@ try:
         pg.fill(".sheet [data-k=nome]", "Edilizia Morabito"); pg.fill(".sheet [data-k=piva]", "02345678901"); pg.fill(".sheet [data-k=indirizzo]", "Via Roma 12, Cittanova")
         pg.fill(".sheet [data-k=url]", PONTE); pg.fill(".sheet [data-k=codice]", BF)
         pg.click(".sheet [data-act=save]"); pg.wait_for_function("document.querySelector('.sheet #ferr')?.textContent")
-        check("un’altra app (Barista Flow)" in testo(pg, ".sheet #ferr") and pg.locator(".welcome").count() == 1, "il codice di un bar: «è di un’altra app (Barista Flow)», e non si registra niente")
+        check("un’altra app (Hestia)" in testo(pg, ".sheet #ferr") and pg.locator(".welcome").count() == 1, "il codice di un bar: «è di un’altra app (Hestia)», e non si registra niente")
         pg.fill(".sheet [data-k=codice]", "AT-ZZZZ-ZZZZ"); pg.evaluate("document.querySelector('.sheet #ferr').textContent = ''")
         pg.click(".sheet [data-act=save]"); pg.wait_for_function("document.querySelector('.sheet #ferr')?.textContent")
         check("non è riconosciuto" in testo(pg, ".sheet #ferr"), "un codice che il servizio non conosce: non riconosciuto")

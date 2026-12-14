@@ -1,4 +1,4 @@
-/* ---------- le azioni delle righe: il menu ⋮ e, sul telefono, la riga trascinata a sinistra (da Barista Flow) ---------- */
+/* ---------- le azioni delle righe: il menu ⋮ e, sul telefono, la riga trascinata a sinistra (da Hestia) ---------- */
 function apriAzioni(k, id) {
   const v = AZ[k]?.(id); if (!v) return;
   swChiudi(false);

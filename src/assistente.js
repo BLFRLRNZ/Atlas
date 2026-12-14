@@ -1,5 +1,5 @@
 /* ---------- l'assistente di Atlas: chiedi, cerca, fai fare, anche a voce ----------
-   Come in Barista Flow: una chat con Claude che passa dal ponte di Cosmos (servizio attivo, l'assistente nel piano
+   Come in Hestia: una chat con Claude che passa dal ponte di Cosmos (servizio attivo, l'assistente nel piano
    dell'impresa, un tetto di richieste al mese). Legge i dati con gli strumenti qui sotto, che girano sul telefono:
    Claude chiede, per esempio, «la giacenza del cemento», l'app cerca nei suoi dati e gli manda solo quello che serve;
    sotto la risposta si vedono le righe vere, da toccare. Per cambiare i dati usa gli strumenti di azioni.js (consegne,
