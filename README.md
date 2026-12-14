@@ -6,7 +6,7 @@ Atlas fa parte di **Cosmos**, la linea di gestionali di **Cosmos Technology**.
 
 Web app per il magazzino materiali di un'impresa edile con magazzino, officine e cantieri. Tiene le giacenze, le consegne e i rientri dei cantieri, i DDT dei fornitori e quelli interni, e controlla le fatture elettroniche con i DDT. Funziona dal browser, sul telefono come sul computer, anche senza rete. Con l'**assistente** si usa anche a voce: «porta dieci sacchi di malta alla villetta», e Atlas prepara il DDT interno da confermare.
 
-È nata dal motore di [Barista Flow](https://github.com/BLFRLRNZ/BaristaFlow): archivio sul dispositivo, fogli e moduli, PDF senza librerie, lettura delle fatture elettroniche (XML, .p7m, zip), stile e lavoro offline. Il magazzino edile ha però le sue regole, scritte da capo.
+È nata dal motore di [Hestia](https://github.com/BLFRLRNZ/BaristaFlow) (allora Barista Flow), l'app della linea per i bar: archivio sul dispositivo, fogli e moduli, PDF senza librerie, lettura delle fatture elettroniche (XML, .p7m, zip), stile e lavoro offline. Il magazzino edile ha però le sue regole, scritte da capo.
 
 ## Il modello: il cantiere consuma all'arrivo
 
@@ -36,7 +36,7 @@ Così il capocantiere non deve registrare ogni sacco usato: registra le bolle ch
 
 ## Il servizio (Cosmos)
 
-Atlas si attiva come Barista Flow: con l'**indirizzo del servizio** e il **codice dell'impresa** (`AT-…`) che crea **Cosmos**, la console delle app di Cosmos Technology ([Barista-administration-](https://github.com/BLFRLRNZ/Barista-administration-)), dalla versione 17 del suo ponte. Il codice vale solo in Atlas: quello di un bar (`BF-…`) viene rifiutato.
+Atlas si attiva come Hestia: con l'**indirizzo del servizio** e il **codice dell'impresa** (`AT-…`) che crea **Cosmos**, la console delle app di Cosmos Technology ([Barista-administration-](https://github.com/BLFRLRNZ/Barista-administration-)), dalla versione 17 del suo ponte. Il codice vale solo in Atlas: quello di un bar (`BF-…`) viene rifiutato.
 
 - **Attivazione**: registrando l'impresa, o da Impostazioni → Il servizio. Finita la prova con i dati di esempio serve: senza, Atlas resta in sola lettura (si vede tutto e si esporta, non si registra niente).
 - **Abbonamento**: all'avvio, ogni dieci minuti e quando l'app torna in primo piano Atlas chiede al ponte come sta l'abbonamento. Prima della scadenza c'è un promemoria in Oggi; in ritardo un avviso rosso con il giorno in cui l'app andrà in sola lettura (limitato: l'app funziona); sospeso, sola lettura. Senza rete vale l'ultima risposta.
@@ -76,9 +76,9 @@ Il PIN separa il lavoro, non è una cassaforte: tutti i dati, prezzi compresi, r
 Un solo file, `index.html`, con HTML, CSS e JavaScript insieme: si apre dal browser o si pubblica com'è (GitHub Pages). I dati stanno sul dispositivo, in IndexedDB; ogni modifica si salva subito, anche senza rete. Installata sulla schermata Home funziona offline (`sw.js`).
 
 - `src/`: i pezzi dell'app. `build.py` li unisce in `index.html` (con il carattere Geist incorporato e l'impronta della versione).
-  - `base.js` utilità, icone, unità di misura, categorie · `core.js` stato, scrittura, giacenze, consumi dei cantieri e prezzi · `archivio.js` archivio sul dispositivo (da Barista Flow)
-  - `views.js` le pagine · `forms.js` i moduli · `dettagli.js` articolo, cantiere, documento · `fogli.js` e `righe.js` fogli e righe (da Barista Flow)
-  - `fe-lettura.js` lettura delle fatture elettroniche (da Barista Flow) · `fatture.js` abbinamento ai DDT e controllo · `pdf.js` DDT interno e riepilogo del cantiere
+  - `base.js` utilità, icone, unità di misura, categorie · `core.js` stato, scrittura, giacenze, consumi dei cantieri e prezzi · `archivio.js` archivio sul dispositivo (da Hestia)
+  - `views.js` le pagine · `forms.js` i moduli · `dettagli.js` articolo, cantiere, documento · `fogli.js` e `righe.js` fogli e righe (da Hestia)
+  - `fe-lettura.js` lettura delle fatture elettroniche (da Hestia) · `fatture.js` abbinamento ai DDT e controllo · `pdf.js` DDT interno e riepilogo del cantiere
   - `esempi.js` l'impresa di esempio · `servizio.js` il servizio: attivazione, abbonamento, avvisi, anagrafica · `main.js` azioni, avvio
   - `accesso.js` persone, PIN, «Chi lavora oggi?» e cosa può fare chi · `operatore.js` l'app di chi è del magazzino: Oggi con la voce, cantieri, DDT e fornitori senza soldi
   - `assistente.js` la chat, gli strumenti di lettura e i due modi di chiedere a Claude (il ponte, o «sample» nell'anteprima) · `azioni.js` gli strumenti che preparano le registrazioni, la conferma e l'annullamento · `voce.js` ascoltare e leggere ad alta voce · `guida.md` la guida dell'app che l'assistente e la chat Aiuto conoscono
@@ -86,7 +86,7 @@ Un solo file, `index.html`, con HTML, CSS e JavaScript insieme: si apre dal brow
 
 ## Prossimi passi
 
-- **Più dispositivi**: magazziniere, capocantieri e ufficio con gli stessi dati, con lo script Google dell'impresa (come la sincronizzazione di Barista Flow). L'archivio è già pronto: ogni elemento sa quando è cambiato. Con i dati condivisi, al telefono di chi è del magazzino i prezzi non arrivano proprio.
+- **Più dispositivi**: magazziniere, capocantieri e ufficio con gli stessi dati, con lo script Google dell'impresa (come la sincronizzazione di Hestia). L'archivio è già pronto: ogni elemento sa quando è cambiato. Con i dati condivisi, al telefono di chi è del magazzino i prezzi non arrivano proprio.
 - **Il capocantiere**: un terzo profilo, con i suoi cantieri, gli arrivi e i rientri, e le richieste di materiale al magazzino.
 - **La bolla in foto**: il capocantiere fotografa il DDT del fornitore e Claude lo legge (fornitore, numero, righe, indirizzo di consegna → cantiere), passando dal ponte di Cosmos.
 - **L'ecosistema**: attrezzature con QR e «chi ce l'ha», noleggi in scadenza, officina con le lavorazioni, mezzi, consegna dei DPI.

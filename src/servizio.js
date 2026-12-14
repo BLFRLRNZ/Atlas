@@ -1,5 +1,5 @@
 /* ---------- il servizio: Atlas attivato con il codice dell'impresa ----------
-   Come Barista Flow, Atlas si attiva con l'indirizzo del servizio e il codice dell'impresa (AT-…) che dà chi l'ha
+   Come Hestia, Atlas si attiva con l'indirizzo del servizio e il codice dell'impresa (AT-…) che dà chi l'ha
    installato: li crea Cosmos, la console delle app di Cosmos Technology, e li riconosce il suo «ponte» (uno script di
    Google). Con questi l'app chiede al ponte, all'avvio, ogni dieci minuti in cui resta aperta e quando torna in primo
    piano, come sta l'abbonamento e gli avvisi di chi gestisce il servizio; gli manda anche i dati dell'impresa (nome,
