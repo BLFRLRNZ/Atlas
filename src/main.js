@@ -64,7 +64,7 @@ async function importBackup(file) {
   const demo = sampleOps();
   if (!(await ask(demo.length ? `Stai usando i dati di esempio: li cancello e importo ${ops.length} elementi dal backup. Continuo?` : `Importo ${ops.length} elementi dal backup. Quelli con lo stesso codice verranno sostituiti, gli altri restano. Continuo?`, 'Importa', !!demo.length))) return;
   if (demo.length && !(await clearSample(true))) return;
-  if (await scriviTutti(ops)) toast(`Importati ${ops.length} elementi.`);
+  if (await scriviTutti(ops)) { toast(`Importati ${ops.length} elementi.`); await devSistema(); }
 }
 function scaricaDdt(id) { const d = S.data.documenti.get(id), pdf = ddtPdf(id); if (pdf) saveFile(`DDT interno ${String(d.numero || '').replace(/\//g, '-')} ${lNome(d.aId)}.pdf`, pdf); }
 
@@ -224,7 +224,7 @@ const ACT = {
   'dl-backup': () => saveFile(`Backup Atlas ${today()}.json`, backupJSON()),
   'load-sample': () => loadSample(),
   'reset-sample': () => { if (guard()) resetSample(); },
-  register: async () => { if (!guard()) return; while (stack.length) closeSheet(); if (registered()) { if (await ask('Cancello i dati di esempio? Restano i tuoi.', 'Cancella gli esempi', true)) clearSample(); } else formRegistra(); },
+  register: async () => { if (!guard()) return; while (stack.length) closeSheet(); if (registered()) { if (await ask('Cancello i dati di esempio? Restano i tuoi.', 'Cancella gli esempi', true) && await clearSample()) await devSistema(); } else formRegistra(); },
   prova: () => sheetProva(),
   'primi-hide': () => { lsSet('cf-primi-passi', 'no'); renderMain(); toast('Primi passi nascosti'); },
   // il servizio: attivazione, abbonamento e avvisi (servizio.js)
@@ -233,7 +233,8 @@ const ACT = {
   'avviso-letto': b => avvisoLetto(b),
   ...ACT_ASS,   // l'assistente e la voce (assistente.js)
   ...ACT_ACC,   // persone e PIN (accesso.js)
-  ...ACT_OP   // la pagina di oggi di chi è del magazzino (operatore.js)
+  ...ACT_OP,   // la pagina di oggi di chi è del magazzino (operatore.js)
+  ...ACT_SVIL   // la modalità sviluppatore (sviluppo.js)
 };
 
 /* ---------- eventi ---------- */
@@ -372,7 +373,7 @@ async function init() {
   if (suClaude()) dlCap();
   subscribe();
   paint();
-  if (ARCHIVIO.tipo !== 'errore') { servBoot(); setTimeout(archivioProtetto, 1500); }
+  if (ARCHIVIO.tipo !== 'errore') { servBoot(); devBoot(); setTimeout(archivioProtetto, 1500); }
   sampleCarica(); capCarica();   // nell'anteprima su claude.ai: l'assistente chiede a Claude con la pagina stessa
 }
 init();

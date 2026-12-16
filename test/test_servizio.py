@@ -145,7 +145,7 @@ try:
         check("Servizio attivo: Edilizia Morabito." in toast(pg) and f"con il codice {AT2}." in testo(pg, "#servizio"), "con il codice nuovo il servizio torna attivo")
 
         # ---------- l'assistente acceso nella console, attraverso il ponte vero (Claude finto) ----------
-        ponte18 = "atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true}" in (COSMOS / "apps-script" / "claude-ponte.gs").read_text()
+        ponte18 = "atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true" in (COSMOS / "apps-script" / "claude-ponte.gs").read_text()   # dalla 22 anche «sviluppo: true»
         if ponte18:
             check(rpc("chiave", {"chiave": "sk-ant-api03-Buona0123456789abcdefghij-K7Qz"}).get("ok") is not False, "nella console: la chiave di Claude")
             rpc("pagamento", {"codice": AT2, "importo": "89", "fino": iso(giorni(30))})
@@ -158,7 +158,7 @@ try:
             cl = [c for c in stato()["calls"][n:] if "anthropic" in c.get("url", "")]
             sy = " ".join(x.get("text", "") for x in (cl[-1]["body"].get("system") or [])) if cl else ""
             check(len(cl) == 1 and "assistente di Atlas" in sy and "Magazzino" in sy and any(t["name"] == "registra_ddt_interno" for t in cl[-1]["body"].get("tools", [])), "la domanda arriva a Claude con le regole di Atlas, i dati dell’impresa e gli strumenti")
-            check("Molino del Borgo" in testo(pg, ".sheet .ass-log"), "e la risposta torna nella chat di Atlas" + ("" if "Molino del Borgo" in testo(pg, ".sheet .ass-log") else f": «{testo(pg, '.sheet .ass-log')[:300]}» chiamate {[c.get('url') for c in stato()['calls'][n:]]}"))
+            check("sacchi di Cemento" in testo(pg, ".sheet .ass-log"), "e la risposta torna nella chat di Atlas" + ("" if "sacchi di Cemento" in testo(pg, ".sheet .ass-log") else f": «{testo(pg, '.sheet .ass-log')[:300]}» chiamate {[c.get('url') for c in stato()['calls'][n:]]}"))
             pg.keyboard.press("Escape"); pg.wait_for_selector(".sheet", state="detached")
         else: print("(il ponte di quel repository non ha ancora l’assistente di Atlas: salto la prova)")
 

@@ -17,7 +17,10 @@ function sampleCarica() {   // la capacità arriva dopo l'avvio, e solo se la pa
   Promise.resolve().then(() => window.claude.use('sample')).then(f => { SAMPLE.fn = typeof f === 'function' ? f : null; if (SAMPLE.fn) bump(); }).catch(() => {});
 }
 const viaAnteprima = () => suClaude() && !!SAMPLE.fn;
-const assOn = () => viaAnteprima() || (servOk() && attivato() && servCache()?.assistente === true);
+const assPiano = () => servOk() && attivato() && servCache()?.assistente === true;   // l'assistente nel piano dell'impresa
+const assOn = () => viaAnteprima() || assPiano() || devAss();   // devAss: la modalità sviluppatore con i dati di esempio (sviluppo.js)
+const assDev = () => !viaAnteprima() && !assPiano() && devAss();
+const assCfg = () => assDev() ? devCfg() : servCfg();   // con il codice sviluppatore l'assistente lo chiede al ponte con quello
 const aiutoOn = () => !assOn() && servOk() && attivato() && servCache()?.aiuto === true;   // senza l'assistente nel piano
 const OP_NO = new Set(['prezzi', 'consumi', 'archivia', 'elimina', 'modifica_impresa', 'chiudi_cantiere', 'nuovo_luogo', 'modifica_luogo', 'modifica_fornitore']);
 const assStrumenti = () => [...ASS_STRUMENTI, ...AZI_STRUMENTI].filter(t => vedeSoldi() || !OP_NO.has(t.name));
@@ -362,7 +365,7 @@ async function assChiedi(testo) {
   vcRisposta(errore || assDaLeggere(voce));
 }
 async function assGiriPonte(parole, voce, aiuto) {
-  const c = servCfg(), prima = AS.msg.length, ultimo = AS.msg[prima - 1];
+  const c = aiuto ? servCfg() : assCfg(), prima = AS.msg.length, ultimo = AS.msg[prima - 1];
   // dopo una domanda finita senza risposta (troppi giri) l'ultimo messaggio è della persona: la domanda nuova si aggiunge lì
   if (ultimo?.role === 'user') ultimo.content = [...(typeof ultimo.content === 'string' ? [{type: 'text', text: ultimo.content}] : ultimo.content), {type: 'text', text: parole}];
   else AS.msg.push({role: 'user', content: parole});
@@ -419,7 +422,7 @@ function assErr(e, aiuto) {
   if (c === 'chiave_api' || c === 'crediti') return `L’assistente non è disponibile in questo momento: avvisa chi ti ha installato ${APP}.`;
   if (c === 'occupato' || c === 'rate_limited') return 'Claude è molto occupato: riprova tra un minuto.';
   if (c === 'not_granted') return 'In questa anteprima l’assistente non ha il permesso di chiedere a Claude.';
-  if (c === 'codice') return servErr(e);
+  if (c === 'codice') return assDev() ? 'Il codice sviluppatore non vale più: prendi quello nuovo in Cosmos → Impostazioni → Sviluppatore.' : servErr(e);
   if (e?.name === 'AbortError' || c === 'aborted') return 'La risposta ci ha messo troppo: riprova.';
   if (!navigator.onLine) return 'Sei senza connessione: l’assistente ha bisogno della rete.';
   return 'L’assistente non ha risposto: riprova.';
@@ -431,7 +434,7 @@ async function sheetAssistente(ascolta) {
   if (!assOn() && !aiutoOn()) { toast(servOk() && !attivato() ? 'L’assistente si usa con il servizio attivo: Impostazioni → Il servizio.' : 'L’assistente non è disponibile in questo momento.', true); return; }
   if (top()?.isAss) { if (ascolta) vcTocco(); return; }
   assModo();
-  const sc = servCache(), rim = assOn() ? sc?.assistenteRimaste : sc?.aiutoRimaste;
+  const sc = servCache(), rim = assPiano() ? sc?.assistenteRimaste : assOn() ? null : sc?.aiutoRimaste;
   if (AS.rimaste == null && typeof rim === 'number' && !viaAnteprima()) AS.rimaste = rim;
   const o = openSheet({title: () => assOn() ? 'Assistente' : 'Aiuto', isAss: true, live: true, tall: true, body: assCorpo, foot: assPiede,
     head: () => AS.vista.length ? `<button type="button" class="lnk ass-nuova" data-act="ass-nuova"${AS.busy ? ' disabled' : ''}>Nuova</button>` : '',

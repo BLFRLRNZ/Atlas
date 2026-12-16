@@ -348,6 +348,7 @@ function formRegistra() {
       if (!luoghiMerce().length) ops.push(['luoghi', uid(), {tipo: 'magazzino', nome: st.magNome.trim() || 'Magazzino', indirizzo: st.magInd.trim() || st.indirizzo.trim(), stato: 'aperto', creato: Date.now()}]);
       if (!(await scriviTutti(ops))) return;
       anaPresto();   // i dati dell'impresa a chi gestisce il servizio
+      await devSistema();   // finita la prova: via le persone di prova della modalità sviluppatore
       o.dirty = false; closeSheet(); location.hash = '#oggi';
       toast(`Benvenuti, ${nome}: cominciamo dai primi passi.`);
     }});

@@ -86,6 +86,7 @@ function vAccesso() {
   const ps = persone().sort(ordPersone);
   return `<section id="v-accesso"><div class="ph"><div><h1>Chi lavora oggi?</h1><p>Tocca il tuo nome e metti il PIN.</p></div></div>
     ${modeNote(true)}
+    ${devOn() && devProva().length ? `<p class="note" id="sviluppo-pin">${IC.code}<span><b>Modalità sviluppatore</b> Dirigenza e Dipendente entrano con il PIN ${DEV_PIN}.</span></p>` : ''}
     <div class="acc-grid">${ps.map(p => `<button type="button" class="acc-p" data-act="acc-scegli" data-id="${esc(p.id)}"><span class="acc-av${p.ruolo === 'direzione' ? ' dir' : ''}" aria-hidden="true">${initials(p.nome)}</span><span class="m"><b>${esc(p.nome)}</b><span>${esc(RUOLI[p.ruolo][0])}</span></span></button>`).join('')}</div></section>`;
 }
 function sheetPin(id) {
@@ -245,7 +246,8 @@ async function accSpegni() {
 /* --- cosa può fare chi: le azioni della direzione, e niente prima di aver detto chi sei --- */
 const SOLO_DIR = new Set(['fe-import', 'fe-open', 'fe-esempio', 'fe-tutte', 'ft-stato', 'open-dafatt', 'da-sistemare', 'dl-csv', 'dl-cant-csv', 'dl-backup',
   'load-sample', 'reset-sample', 'register', 'serv-attiva', 'serv-check', 'new-cant', 'new-luogo', 'open-luogo', 'edit-luogo', 'chiudi-cant', 'riapri-cant',
-  'del-luogo', 'del-art', 'arch-art', 'del-forn', 'pdf-cant', 'inv-start', 'archivio-proteggi', 'acc-attiva', 'acc-spegni', 'acc-nuova', 'acc-persona', 'acc-togli']);
+  'del-luogo', 'del-art', 'arch-art', 'del-forn', 'pdf-cant', 'inv-start', 'archivio-proteggi', 'acc-attiva', 'acc-spegni', 'acc-nuova', 'acc-persona', 'acc-togli',
+  'svil-tocco', 'svil-collega', 'svil-scollega', 'svil-persone', 'svil-togli-persone', 'svil-esci']);
 const ACC_SEMPRE = new Set(['close', 'ask', 'scelta', 'pin-k', 'tema', 'ricarica', 'acc-scegli', 'acc-dimenticato', 'save']);
 function accPuo(act) {
   if (accessoChiuso()) return ACC_SEMPRE.has(act);

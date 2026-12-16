@@ -9,7 +9,7 @@ const TAB = {fornitori: 'documenti'};
 const route = () => { const h = location.hash.slice(1).split('/')[0]; return VIEWS[h] ? h : 'oggi'; };
 /* le sezioni delle Impostazioni: #impostazioni è l'indice, #impostazioni/luoghi una sezione */
 const SEZ_SET = {impresa: ['L’impresa', IC.shop], persone: ['Persone e PIN', IC.user], servizio: ['Il servizio', IC.link], luoghi: ['Magazzini e officine', IC.store], ddt: ['DDT interni e avvisi', IC.doc], dati: ['Dati e backup', IC.db], aspetto: ['Aspetto', IC.tema]};
-const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] ? m[1] : ''; };
+const setSez = () => { const m = /^#impostazioni\/([a-z]+)$/.exec(location.hash); return m && SEZ_SET[m[1]] && (m[1] !== 'sviluppo' || devOn()) ? m[1] : ''; };   // Sviluppatore: solo nella modalità sviluppatore (sviluppo.js)
 
 function renderChrome() {
   const r = route(), tab = TAB[r] || r, chiuso = accessoChiuso(), op = !vedeSoldi(), me = io();
@@ -247,7 +247,7 @@ function vOggi() {
   const h = new Date().getHours(), greet = h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
   const oggi = [...S.data.documenti.values()].filter(d => d.data === t && d.tipo !== 'fattura').sort((a, b) => (b.creato || 0) - (a.creato || 0));
   return `<section id="v-oggi"><div class="ph"><div><p class="kick">${esc(cap(new Date().toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long'})))}</p><h1>${greet}</h1></div></div>
-    ${servNote()}
+    ${servNote()}${devNota()}
     ${modeNote(sample && S.mode === 'local')}
     ${sample ? '' : primiPassi()}
     <div class="oggi-g"><div>
@@ -431,6 +431,7 @@ function impRiassunto(k) {
   if (k === 'dati') { const n = COLS.reduce((t, x) => t + S.data[x].size, 0); return `${n ? `${NF.format(n)} ${n === 1 ? 'elemento' : 'elementi'} su questo dispositivo` : 'Archivio vuoto'} · backup`; }
   if (k === 'aspetto') return (TEMI.find(t => t[0] === temaScelto()) || TEMI[0])[1];
   if (k === 'servizio') return servRiassunto();
+  if (k === 'sviluppo') return devRiassunto();
   if (k === 'persone') { const n = persone().length; return accessoAttivo() ? `${n === 1 ? '1 persona' : n + ' persone'} · si entra con il PIN` : 'Accesso libero, senza PIN'; }
   return '';
 }
@@ -440,13 +441,13 @@ function vImpostazioni() {
   if (!vedeSoldi()) return impOperatore(z);
   if (z) return `<section id="v-impostazioni" data-sez="${z}"><div class="ph"><div><a class="indietro" href="#impostazioni">${IC.left}<span>Impostazioni</span></a><h1>${SEZ_SET[z][0]}</h1></div></div>
     ${SEZ_VISTE[z]()}</section>`;
-  const righe = Object.entries(SEZ_SET).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && servAllarme() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');
+  const righe = Object.entries(SEZ_SET).filter(([k]) => k !== 'sviluppo' || devOn()).map(([k, [t, ic]]) => `<a class="row" href="#impostazioni/${k}" data-sez="${k}">${av(ic, k === 'servizio' && servAllarme() ? 'red' : 'tint')}<span class="m"><b>${t}</b><span>${esc(impRiassunto(k))}</span></span></a>`).join('');
   const ver = appVersione();
   return `<section id="v-impostazioni"><div class="ph"><div><h1>Impostazioni</h1><p>I dati sono salvati su questo dispositivo: esporta ogni tanto un backup.</p></div></div>
     ${attivaBox()}
     <nav class="list setidx" aria-label="Sezioni delle impostazioni">${righe}</nav>
     ${aiutoBox()}
-    <div class="setgrp"><p class="about"><span class="logo">${LOGO}</span><span><b>${APP}</b>${ver ? ` · versione ${esc(ver)}` : ''}<br>Magazzino, cantieri e documenti. Parte di ${LINEA}, i gestionali di ${AZIENDA}.</span></p></div></section>`;
+    <div class="setgrp"><p class="about"><span class="logo">${LOGO}</span><span><b>${APP}</b>${ver ? ` · <button type="button" class="ver-tap" data-act="svil-tocco">versione ${esc(ver)}</button>` : ''}<br>Magazzino, cantieri e documenti. Parte di ${LINEA}, i gestionali di ${AZIENDA}.</span></p></div></section>`;
 }
 function impImpresa() {
   const c = cfg(), dis = S.ro ? 'disabled' : '';

@@ -71,6 +71,15 @@ Di partenza Atlas si apre e mostra tutto, come sempre. In **Impostazioni → Per
 
 Il PIN separa il lavoro, non è una cassaforte: tutti i dati, prezzi compresi, restano nell'archivio di questo dispositivo, e chi sa usare gli strumenti del browser ci arriva. La separazione vera, con il telefono del magazziniere che i prezzi non li riceve proprio, verrà con l'archivio condiviso fra i dispositivi.
 
+## La modalità sviluppatore
+
+Per provare Atlas e il suo assistente con i dati di esempio, senza registrare un'impresa. Chi usa l'app non la vede: si accende su un dispositivo con **sette tocchi sul numero della versione**, in fondo alle Impostazioni (dal terzo tocco l'app dice quanti ne mancano; da chi è del magazzino la versione non si tocca).
+
+- **Accendendola**, se l'archivio è vuoto arrivano i dati di esempio, e con i dati di esempio due **persone di prova**: **Dirigenza** (direzione) e **Dipendente** (magazzino), con il PIN **1234** per tutti e due, e l'accesso con il PIN acceso. Si prova l'app con gli occhi di tutti e due: in alto il proprio nome, poi «Cambia persona».
+- **L'assistente** passa dal ponte di Cosmos, che ha la chiave di Claude. In **Impostazioni → Sviluppatore** si scrivono l'indirizzo del servizio e il **codice sviluppatore** (DEV-…), che Cosmos dà in Impostazioni → Sviluppatore (dal ponte 22). Copiati insieme da Cosmos, si incollano nell'indirizzo e si dividono da soli. Il ponte conta queste richieste a parte, senza un cliente nel foglio.
+- Il codice resta in questo browser, non nell'archivio né nel backup. Con il codice sviluppatore l'assistente risponde **solo con i dati di esempio**: registrando l'impresa torna quello del suo piano, e le persone di prova se ne vanno (anche cancellando gli esempi o importando un backup).
+- **Esci dalla modalità sviluppatore** toglie le persone di prova e il collegamento dell'assistente; i dati restano. Le persone di prova si possono anche togliere e rimettere da sole.
+
 ## Come è fatta
 
 Un solo file, `index.html`, con HTML, CSS e JavaScript insieme: si apre dal browser o si pubblica com'è (GitHub Pages). I dati stanno sul dispositivo, in IndexedDB; ogni modifica si salva subito, anche senza rete. Installata sulla schermata Home funziona offline (`sw.js`).
@@ -79,10 +88,10 @@ Un solo file, `index.html`, con HTML, CSS e JavaScript insieme: si apre dal brow
   - `base.js` utilità, icone, unità di misura, categorie · `core.js` stato, scrittura, giacenze, consumi dei cantieri e prezzi · `archivio.js` archivio sul dispositivo (da Hestia)
   - `views.js` le pagine · `forms.js` i moduli · `dettagli.js` articolo, cantiere, documento · `fogli.js` e `righe.js` fogli e righe (da Hestia)
   - `fe-lettura.js` lettura delle fatture elettroniche (da Hestia) · `fatture.js` abbinamento ai DDT e controllo · `pdf.js` DDT interno e riepilogo del cantiere
-  - `esempi.js` l'impresa di esempio · `servizio.js` il servizio: attivazione, abbonamento, avvisi, anagrafica · `main.js` azioni, avvio
+  - `esempi.js` l'impresa di esempio · `servizio.js` il servizio: attivazione, abbonamento, avvisi, anagrafica · `sviluppo.js` la modalità sviluppatore · `main.js` azioni, avvio
   - `accesso.js` persone, PIN, «Chi lavora oggi?» e cosa può fare chi · `operatore.js` l'app di chi è del magazzino: Oggi con la voce, cantieri, DDT e fornitori senza soldi
   - `assistente.js` la chat, gli strumenti di lettura e i due modi di chiedere a Claude (il ponte, o «sample» nell'anteprima) · `azioni.js` gli strumenti che preparano le registrazioni, la conferma e l'annullamento · `voce.js` ascoltare e leggere ad alta voce · `guida.md` la guida dell'app che l'assistente e la chat Aiuto conoscono
-- `test/`: prove in un browser vero con Playwright. `python3 build.py && python3 test/test_app.py && python3 test/test_impresa.py && python3 test/test_assistente.py && python3 test/test_accesso.py && python3 test/test_servizio.py`. `test_accesso` prova le persone, il PIN e l'app del magazzino. `test_assistente` usa un ponte finto, la voce finta del telefono e l'anteprima finta di claude.ai. `test_servizio` prova Atlas con il ponte vero, nel Google finto del repository della console: va messo accanto (o indicato con `COSMOS=percorso`).
+- `test/`: prove in un browser vero con Playwright. `python3 build.py && python3 test/test_app.py && python3 test/test_impresa.py && python3 test/test_assistente.py && python3 test/test_accesso.py && python3 test/test_servizio.py && python3 test/test_sviluppatore.py`. `test_accesso` prova le persone, il PIN e l'app del magazzino. `test_assistente` usa un ponte finto, la voce finta del telefono e l'anteprima finta di claude.ai. `test_servizio` e `test_sviluppatore` provano Atlas con il ponte vero, nel Google finto del repository della console: va messo accanto (o indicato con `COSMOS=percorso`); `test_sviluppatore` prova i sette tocchi, le persone di prova e l'assistente con il codice sviluppatore.
 
 ## Prossimi passi
 
